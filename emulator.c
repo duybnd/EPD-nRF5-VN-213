@@ -8,6 +8,8 @@
 
 #include "GUI.h"
 
+#define RAW_BITMAP_WIDTH 128
+#define RAW_BITMAP_HEIGHT 250
 #define BITMAP_WIDTH 250
 #define BITMAP_HEIGHT 128
 #define WINDOW_WIDTH 300
@@ -73,54 +75,46 @@ void DrawBitmap(void* user_data, uint8_t* black, uint8_t* color, uint16_t x, uin
     bmi.bmiColors[2].rgbGreen = 0;
     bmi.bmiColors[2].rgbRed = 255;
 
-    // Create 4-bit bitmap data
-    // Each byte contains 2 pixels (4 bits each)
     int pixelsPerByte = 2;
-    int bytesPerRow = ((w + pixelsPerByte - 1) / pixelsPerByte);
-    // Align to DWORD boundary (4 bytes)
+    int rotatedW = h;
+    int rotatedH = w;
+    int bytesPerRow = ((rotatedW + pixelsPerByte - 1) / pixelsPerByte);
     bytesPerRow = ((bytesPerRow + 3) / 4) * 4;
-    int totalSize = bytesPerRow * h;
+    int totalSize = bytesPerRow * rotatedH;
 
     uint8_t* bitmap4bit = (uint8_t*)malloc(totalSize);
-    if (!bitmap4bit) {
-        return;
-    }
-    memset(bitmap4bit, 0, totalSize);  // Initialize to white (0)
+    if (!bitmap4bit) return;
+    memset(bitmap4bit, 0, totalSize);
 
     int ePaperBytesPerRow = (w + 7) / 8;
     for (int row = 0; row < h; row++) {
         for (int col = 0; col < w; col++) {
             int bytePos = row * ePaperBytesPerRow + col / 8;
             int bitPos = 7 - (col % 8);
-
             int blackBit = !((black[bytePos] >> bitPos) & 0x01);
             int colorBit = color ? !((color[bytePos] >> bitPos) & 0x01) : 0;
-
-            // Determine pixel value: 0=white, 1=black, 2=red
             uint8_t pixelValue = colorBit ? 2 : (blackBit ? 1 : 0);
 
-            // Pack into 4-bit format
-            // Each byte stores 2 pixels: [pixel0][pixel1]
-            // High nibble = first pixel, low nibble = second pixel
-            int bitmap4bitBytePos = row * bytesPerRow + col / pixelsPerByte;
-            int isHighNibble = (col % pixelsPerByte) == 0;
-
-            if (isHighNibble) {
-                // Clear high nibble and set new value
-                bitmap4bit[bitmap4bitBytePos] &= 0x0F;
-                bitmap4bit[bitmap4bitBytePos] |= (pixelValue << 4);
+            int destCol = h - 1 - row;
+            int destRow = col;
+            int bitmapBytePos = destRow * bytesPerRow + destCol / pixelsPerByte;
+            if ((destCol % pixelsPerByte) == 0) {
+                bitmap4bit[bitmapBytePos] &= 0x0F;
+                bitmap4bit[bitmapBytePos] |= pixelValue << 4;
             } else {
-                // Clear low nibble and set new value
-                bitmap4bit[bitmap4bitBytePos] &= 0xF0;
-                bitmap4bit[bitmap4bitBytePos] |= pixelValue;
+                bitmap4bit[bitmapBytePos] &= 0xF0;
+                bitmap4bit[bitmapBytePos] |= pixelValue;
             }
         }
     }
 
-    // Draw the bitmap
-    StretchDIBits(hdc, drawX + x * scale, drawY + y * scale, w * scale, h * scale, 0, 0, w, h, bitmap4bit, &bmi,
-                  DIB_RGB_COLORS, SRCCOPY);
+    bmi.bmiHeader.biWidth = rotatedW;
+    bmi.bmiHeader.biHeight = -rotatedH;
 
+    int destX = drawX + RAW_BITMAP_HEIGHT - y - h;
+    int destY = drawY + x;
+    StretchDIBits(hdc, destX, destY, rotatedW, rotatedH, 0, 0, rotatedW, rotatedH, bitmap4bit, &bmi,
+                  DIB_RGB_COLORS, SRCCOPY);
     free(bitmap4bit);
 }
 
@@ -220,8 +214,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
             gui_data_t data = {
                 .mode = g_display_mode,
                 .color = g_bwr_mode ? 2 : 1,
-                .width = BITMAP_WIDTH,
-                .height = BITMAP_HEIGHT,
+                .width = RAW_BITMAP_WIDTH,
+                .height = RAW_BITMAP_HEIGHT,
                 .timestamp = g_display_time,
                 .week_start = g_week_start,
                 .temperature = 25,

@@ -159,16 +159,34 @@ static void DrawBattery(Adafruit_GFX* gfx, int16_t x, int16_t y, uint8_t iw, uin
 }
 
 static uint8_t GetWeekOfYear(uint8_t year, uint8_t mon, uint8_t mday, uint8_t wday) {
-    struct tm tm = {0};
-    tm.tm_year = year;
-    tm.tm_mon = mon;
-    tm.tm_mday = mday;
-    tm.tm_wday = wday;
-    tm.tm_isdst = -1;
-    mktime(&tm);
-    char buffer[3] = {0};
-    strftime(buffer, 3, "%V", &tm);
-    return atoi(buffer);
+    static const uint16_t days_before_month[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+    uint16_t full_year = year + YEAR0;
+    bool leap = (full_year % 4 == 0 && (full_year % 100 != 0 || full_year % 400 == 0));
+    uint16_t ordinal = days_before_month[mon] + mday;
+    if (leap && mon > 1) ordinal++;
+
+    uint8_t iso_wday = (wday + 6) % 7 + 1;
+    int16_t week = (ordinal - iso_wday + 10) / 7;
+
+    if (week < 1) {
+        uint16_t previous_year = full_year - 1;
+        bool previous_leap =
+            (previous_year % 4 == 0 && (previous_year % 100 != 0 || previous_year % 400 == 0));
+        uint16_t jan1_wday = (wday + 7 - ((ordinal - 1) % 7)) % 7;
+        uint8_t previous_jan1_wday = (jan1_wday + 6) % 7;
+        uint8_t previous_jan1_iso_wday = (previous_jan1_wday + 6) % 7 + 1;
+        uint8_t week53 =
+            (previous_jan1_iso_wday == 4) ||
+            (previous_jan1_iso_wday == 3 && previous_leap);
+        week = week53;
+    } else {
+        uint8_t jan1_wday = (wday + 7 - ((ordinal - 1) % 7)) % 7;
+        uint8_t jan1_iso_wday = (jan1_wday + 6) % 7 + 1;
+        bool week53 = jan1_iso_wday == 4 || (jan1_iso_wday == 3 && leap);
+        if (week > (week53 ? 53 : 52)) week = 1;
+    }
+
+    return (uint8_t)week;
 }
 
 static void DrawDateHeader(Adafruit_GFX* gfx, int16_t x, int16_t y, tm_t* tm, struct Lunar_Date* Lunar,
@@ -304,6 +322,9 @@ static void DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, 
     DrawWeekHeader(gfx, 10, large ? 44 : 32, data);
     DrawMonthDays(gfx, 10, large ? 84 : 64, tm, Lunar, data);
 }
+
+static void Draw7Number(Adafruit_GFX* gfx, int16_t n, uint16_t xLoc, uint16_t yLoc, int16_t cS,
+                        uint16_t fC, uint16_t bC, int16_t nD);
 
 static void DrawBattery250(Adafruit_GFX* gfx, int16_t x, int16_t y, uint16_t voltage) {
     uint8_t level = batt_cal(voltage);
@@ -534,7 +555,8 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
         GFX_begin_4c(&gfx, data->width, data->height, ph);
     else
         GFX_begin(&gfx, data->width, data->height, ph);
-    if (data->width == 250 && data->height == 128)
+    if ((data->width == 250 && data->height == 128) ||
+        (data->width == 128 && data->height == 250))
         GFX_setRotation(&gfx, GFX_ROTATE_270);
 
     GFX_firstPage(&gfx);
@@ -545,13 +567,15 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
 
         switch (data->mode) {
             case MODE_CALENDAR:
-                if (data->width == 250 && data->height == 128)
+                if ((data->width == 250 && data->height == 128) ||
+                    (data->width == 128 && data->height == 250))
                     DrawCalendar250(&gfx, &tm, &Lunar, data);
                 else
                     DrawCalendar(&gfx, &tm, &Lunar, data);
                 break;
             case MODE_CLOCK:
-                if (data->width == 250 && data->height == 128)
+                if ((data->width == 250 && data->height == 128) ||
+                    (data->width == 128 && data->height == 250))
                     DrawClock250(&gfx, &tm, &Lunar, data);
                 else
                     DrawClock(&gfx, &tm, &Lunar, data);
