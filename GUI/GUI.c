@@ -305,6 +305,71 @@ static void DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, 
     DrawMonthDays(gfx, 10, large ? 84 : 64, tm, Lunar, data);
 }
 
+static void DrawBattery250(Adafruit_GFX* gfx, int16_t x, int16_t y, uint16_t voltage) {
+    uint8_t level = batt_cal(voltage);
+    GFX_setCursor(gfx, x - 26, y + 9);
+    GFX_setFont(gfx, u8g2_font_wqy9_t_lunar);
+    GFX_printf(gfx, "%d.%dV", voltage / 1000, (voltage % 1000) / 100);
+    GFX_fillRect(gfx, x, y, 20, 10, GFX_WHITE);
+    GFX_drawRect(gfx, x, y, 20, 10, GFX_BLACK);
+    GFX_fillRect(gfx, x + 20, y + 4, 2, 2, GFX_BLACK);
+    GFX_fillRect(gfx, x + 2, y + 2, 16 * level / 100, 6, GFX_BLACK);
+}
+
+static void DrawCalendar250(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
+    GFX_fillRect(gfx, 0, 0, 176, 16, GFX_RED);
+    GFX_fillRect(gfx, 24, 0, 128, 16, GFX_BLACK);
+    GFX_setFont(gfx, u8g2_font_wqy9_t_lunar);
+    for (uint8_t i = 0; i < 7; i++) {
+        GFX_setTextColor(gfx, GFX_WHITE, (i > 0 && i < 6) ? GFX_BLACK : GFX_RED);
+        GFX_setCursor(gfx, 4 + i * 24, 12);
+        GFX_printf(gfx, "%s", Lunar_DayString[i]);
+    }
+
+    uint8_t first_day = get_first_day_week(tm->tm_year + YEAR0, tm->tm_mon + 1);
+    uint8_t month_days = thisMonthMaxDays(tm->tm_year + YEAR0, tm->tm_mon + 1);
+    for (uint8_t i = 0; i < month_days; i++) {
+        uint8_t day = i + 1;
+        uint8_t week = (first_day + i) % 7;
+        bool weekend = week == 0 || week == 6;
+        int16_t x = week * 24;
+        int16_t y = 21 + (first_day + i) / 7 * 18;
+
+        if (day == tm->tm_mday) {
+            GFX_fillCircle(gfx, x + 10, y + 4, 12, GFX_RED);
+            GFX_setTextColor(gfx, GFX_WHITE, GFX_RED);
+        } else {
+            GFX_setTextColor(gfx, weekend ? GFX_RED : GFX_BLACK, GFX_WHITE);
+        }
+
+        GFX_setFont(gfx, u8g2_font_helvB14_tn);
+        GFX_setCursor(gfx, x + (day < 10 ? 6 : 2), y + 10);
+        GFX_printf(gfx, "%d", day);
+    }
+
+    GFX_setCursor(gfx, 182, 92);
+    GFX_printf_styled(gfx, GFX_RED, GFX_WHITE, u8g2_font_helvB14_tn, "%d-%d",
+                      tm->tm_year + YEAR0, tm->tm_mon + 1);
+    if (tm->tm_mday > 9)
+        Draw7Number(gfx, tm->tm_mday, 182, 12, 3, GFX_BLACK, GFX_WHITE, 2);
+    else
+        Draw7Number(gfx, tm->tm_mday, 198, 12, 3, GFX_BLACK, GFX_WHITE, 1);
+
+    GFX_setFont(gfx, u8g2_font_wqy9_t_lunar);
+    GFX_setCursor(gfx, 182, 104);
+    GFX_printf(gfx, "%s%s%s", Lunar_MonthLeapString[Lunar->IsLeap], Lunar_MonthString[Lunar->Month],
+               Lunar_DateString[Lunar->Date]);
+    GFX_setCursor(gfx, 182, 118);
+    GFX_setTextColor(gfx, GFX_RED, GFX_WHITE);
+    GFX_printf(gfx, "%s%s%s", Lunar_StemStrig[LUNAR_GetStem(Lunar)],
+               Lunar_BranchStrig[LUNAR_GetBranch(Lunar)], Lunar_ZodiacString[LUNAR_GetZodiac(Lunar)]);
+    GFX_setTextColor(gfx, GFX_BLACK, GFX_WHITE);
+    GFX_printf(gfx, "年");
+
+    DrawBattery250(gfx, 224, 0, data->voltage);
+    GFX_drawFastVLine(gfx, 178, 24, 128, GFX_RED);
+}
+
 // clang-format off
 /* Routine to Draw Large 7-Segment formated number
    Contributed by William Zaggle.
@@ -344,6 +409,43 @@ static void DrawTime(Adafruit_GFX* gfx, tm_t* tm, int16_t x, int16_t y, uint16_t
     GFX_fillRect(gfx, x, y + 13.5 * cS + 3, 2 * cS, 2 * cS, GFX_BLACK);
     x += 4 * cS;
     Draw7Number(gfx, tm->tm_min, x, y, cS, GFX_BLACK, GFX_WHITE, nD);
+}
+
+static void DrawClock250(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
+    GFX_setCursor(gfx, 0, 14);
+    GFX_printf_styled(gfx, GFX_RED, GFX_WHITE, u8g2_font_helvB14_tn, "%d-%02d-%02d",
+                      tm->tm_year + YEAR0, tm->tm_mon + 1, tm->tm_mday);
+
+    GFX_setCursor(gfx, 100, 14);
+    GFX_setFont(gfx, u8g2_font_wqy12_t_lunar);
+    GFX_printf(gfx, "星期%s %s%s%s", Lunar_DayString[tm->tm_wday],
+               Lunar_MonthLeapString[Lunar->IsLeap], Lunar_MonthString[Lunar->Month],
+               Lunar_DateString[Lunar->Date]);
+
+    DrawTime(gfx, tm, 32, 20, 4, 2);
+
+    char shortssid[5] = {0};
+    size_t ssid_len = strlen(data->ssid);
+    if (ssid_len >= 4) memcpy(shortssid, data->ssid + ssid_len - 4, 4);
+
+    GFX_setCursor(gfx, 0, 120);
+    GFX_setFont(gfx, u8g2_font_wqy12_t_lunar);
+    GFX_printf(gfx, "%s%s%s年", Lunar_StemStrig[LUNAR_GetStem(Lunar)],
+               Lunar_BranchStrig[LUNAR_GetBranch(Lunar)], Lunar_ZodiacString[LUNAR_GetZodiac(Lunar)]);
+
+    uint8_t day = 0;
+    uint8_t jq_day = GetJieQiStr(tm->tm_year + YEAR0, tm->tm_mon + 1, tm->tm_mday, &day);
+    GFX_setCursor(gfx, 72, 120);
+    if (day == 0) {
+        GFX_printf(gfx, "%s", JieQiStr[jq_day % 24]);
+    } else {
+        GFX_printf(gfx, "离%s%d天 [%s]", JieQiStr[jq_day % 24], day, shortssid);
+    }
+
+    DrawBattery250(gfx, 247, 111, data->voltage);
+    GFX_setCursor(gfx, 228, 114);
+    GFX_setFont(gfx, u8g2_font_wqy9_t_lunar);
+    GFX_printf(gfx, "%d℃", data->temperature);
 }
 
 static void DrawClock(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
@@ -432,6 +534,8 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
         GFX_begin_4c(&gfx, data->width, data->height, ph);
     else
         GFX_begin(&gfx, data->width, data->height, ph);
+    if (data->width == 250 && data->height == 128)
+        GFX_setRotation(&gfx, GFX_ROTATE_270);
 
     GFX_firstPage(&gfx);
     do {
@@ -441,10 +545,16 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
 
         switch (data->mode) {
             case MODE_CALENDAR:
-                DrawCalendar(&gfx, &tm, &Lunar, data);
+                if (data->width == 250 && data->height == 128)
+                    DrawCalendar250(&gfx, &tm, &Lunar, data);
+                else
+                    DrawCalendar(&gfx, &tm, &Lunar, data);
                 break;
             case MODE_CLOCK:
-                DrawClock(&gfx, &tm, &Lunar, data);
+                if (data->width == 250 && data->height == 128)
+                    DrawClock250(&gfx, &tm, &Lunar, data);
+                else
+                    DrawClock(&gfx, &tm, &Lunar, data);
                 break;
             default:
                 break;
