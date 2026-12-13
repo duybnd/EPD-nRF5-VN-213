@@ -30,7 +30,7 @@ function resetVariables() {
 
 async function write(cmd, data, withResponse=true) {
   if (!epdCharacteristic) {
-    addLog("服务不可用，请检查蓝牙连接");
+    addLog("Dịch vụ không khả dụng, vui lòng kiểm tra kết nối Bluetooth");
     return false;
   }
   let payload = [cmd];
@@ -65,7 +65,7 @@ async function epdWrite(cmd, data) {
   await write(EpdCmd.SEND_CMD, [cmd]);
   for (let i = 0; i < data.length; i += chunkSize) {
     let currentTime = (new Date().getTime() - startTime) / 1000.0;
-    setStatus(`命令：0x${cmd.toString(16)}, 数据块: ${chunkIdx+1}/${count+1}, 总用时: ${currentTime}s`);
+    setStatus(`Lệnh: 0x${cmd.toString(16)}, Khối dữ liệu: ${chunkIdx+1}/${count+1}, Tổng thời gian: ${currentTime}s`);
     if (noReplyCount > 0) {
       await write(EpdCmd.SEND_DATA, data.slice(i, i + chunkSize), false);
       noReplyCount--;
@@ -93,12 +93,12 @@ async function syncTime(mode) {
     mode
   ]);
   if(await write(EpdCmd.SET_TIME, data)) {
-    addLog("时间已同步！");
+    addLog("Đã đồng bộ thời gian!");
   }
 }
 
 async function clearScreen() {
-  if(confirm('确认清除屏幕内容?')) {
+  if(confirm('Xác nhận xóa nội dung màn hình?')) {
     await write(EpdCmd.CLEAR);
   }
 }
@@ -116,7 +116,7 @@ async function sendimg() {
   const mode = document.getElementById('dithering').value;
 
   if (mode === '') {
-    alert('请选择一种取模算法！');
+    alert('Vui lòng chọn một thuật toán chấm ảnh!');
     return;
   }
 
@@ -134,8 +134,8 @@ async function sendimg() {
   await write(EpdCmd.REFRESH);
 
   const sendTime = (new Date().getTime() - startTime) / 1000.0;
-  addLog(`发送完成！耗时: ${sendTime}s`);
-  setStatus(`发送完成！耗时: ${sendTime}s`);
+  addLog(`Gửi hoàn tất! Thời gian: ${sendTime}s`);
+  setStatus(`Gửi hoàn tất! Thời gian: ${sendTime}s`);
   setTimeout(() => {
     status.parentElement.style.display = "none";
   }, 5000);
@@ -156,8 +156,8 @@ function updateButtonStatus() {
 function disconnect() {
   updateButtonStatus();
   resetVariables();
-  addLog('已断开连接.');
-  document.getElementById("connectbutton").innerHTML = '连接';
+  addLog('Đã ngắt kết nối.');
+  document.getElementById("connectbutton").innerHTML = 'Kết nối';
 }
 
 async function preConnect() {
@@ -176,10 +176,10 @@ async function preConnect() {
     } catch (e) {
       console.error(e);
       if (e.message) addLog("requestDevice: " + e.message);
-      addLog("请检查蓝牙是否已开启，且使用的浏览器支持蓝牙！建议使用以下浏览器：");
-      addLog("• 电脑: Chrome/Edge");
+      addLog("Hãy kiểm tra Bluetooth đã bật và trình duyệt hỗ trợ Bluetooth! Trình duyệt được khuyến nghị:");
+      addLog("• Máy tính: Chrome/Edge");
       addLog("• Android: Chrome/Edge");
-      addLog("• iOS: Bluefy 浏览器");
+      addLog("• iOS: trình duyệt Bluefy");
       return;
     }
 
@@ -192,14 +192,14 @@ async function reConnect() {
   if (bleDevice != null && bleDevice.gatt.connected)
     bleDevice.gatt.disconnect();
   resetVariables();
-  addLog("正在重连");
+  addLog("Đang kết nối lại");
   setTimeout(async function () { await connect(); }, 300);
 }
 
 function handleNotify(value, idx) {
   const data = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
   if (idx == 0) {
-    addLog(`收到配置：${bytes2hex(data)}`);
+    addLog(`Đã nhận cấu hình:${bytes2hex(data)}`);
     const epdpins = document.getElementById("epdpins");
     const epddriver = document.getElementById("epddriver");
     epdpins.value = bytes2hex(data.slice(0, 7));
@@ -217,13 +217,13 @@ async function connect() {
   if (bleDevice == null || epdCharacteristic != null) return;
 
   try {
-    addLog("正在连接: " + bleDevice.name);
+    addLog("Đang kết nối: " + bleDevice.name);
     gattServer = await bleDevice.gatt.connect();
-    addLog('  找到 GATT Server');
+    addLog('  Đã tìm thấy GATT Server');
     epdService = await gattServer.getPrimaryService('62750001-d828-918d-fb46-b6c11c675aec');
-    addLog('  找到 EPD Service');
+    addLog('  Đã tìm thấy dịch vụ EPD');
     epdCharacteristic = await epdService.getCharacteristic('62750002-d828-918d-fb46-b6c11c675aec');
-    addLog('  找到 Characteristic');
+    addLog('  Đã tìm thấy Characteristic');
   } catch (e) {
     console.error(e);
     if (e.message) addLog("connect: " + e.message);
@@ -243,7 +243,7 @@ async function connect() {
 
   await write(EpdCmd.INIT);
 
-  document.getElementById("connectbutton").innerHTML = '断开';
+  document.getElementById("connectbutton").innerHTML = 'Ngắt kết nối';
   updateButtonStatus();
 }
 
@@ -304,7 +304,7 @@ async function update_image() {
 }
 
 function clear_canvas() {
-  if(confirm('确认清除画布内容?')) {
+  if(confirm('Xác nhận xóa nội dung khung vẽ?')) {
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
@@ -344,12 +344,12 @@ function checkDebugMode() {
   
   if (debugMode === 'true') {
       document.body.classList.add('debug-mode');
-      link.innerHTML = '正常模式';
+      link.innerHTML = 'Chế độ thường';
       link.setAttribute('href', window.location.pathname);
-      addLog("注意：开发模式功能已开启！不懂请不要随意修改，否则后果自负！");
+      addLog("Chú ý: Chế độ phát triển đã bật. Không hiểu thì không nên thay đổi, vì bạn sẽ tự chịu trách nhiệm.");
   } else {
       document.body.classList.remove('debug-mode');
-      link.innerHTML = '开发模式';
+      link.innerHTML = 'Chế độ phát triển';
       link.setAttribute('href', window.location.pathname + '?debug=true');
   }
 }

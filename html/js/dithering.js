@@ -1,28 +1,28 @@
 // Ported from: https://e-paper-display.cn/usb2epd.html
 
-// 固定的六色调色板
+// Bảng màu cố định sáu màu
 const rgbPalette = [
-  { name: "黑色", r: 0, g: 0, b: 0, value: 0x00 },
-  { name: "白色", r: 255, g: 255, b: 255, value: 0x01 },
-  { name: "黄色", r: 255, g: 255, b: 0, value: 0x02 },
-  { name: "红色", r: 255, g: 0, b: 0, value: 0x03 },
-  { name: "蓝色", r: 0, g: 0, b: 255, value: 0x05 },
-  { name: "绿色", r: 41, g: 204, b: 20, value: 0x06 }
+  { name: "Đen", r: 0, g: 0, b: 0, value: 0x00 },
+  { name: "Trắng", r: 255, g: 255, b: 255, value: 0x01 },
+  { name: "Vàng", r: 255, g: 255, b: 0, value: 0x02 },
+  { name: "Đỏ", r: 255, g: 0, b: 0, value: 0x03 },
+  { name: "Xanh dương", r: 0, g: 0, b: 255, value: 0x05 },
+  { name: "Xanh lá", r: 41, g: 204, b: 20, value: 0x06 }
 ];
 
-// 四色调色板
+// Bảng màu bốn màu
 const fourColorPalette = [
-  { name: "黑色", r: 0, g: 0, b: 0, value: 0x00 },
-  { name: "白色", r: 255, g: 255, b: 255, value: 0x01 },
-  { name: "红色", r: 255, g: 0, b: 0, value: 0x03 },
-  { name: "黄色", r: 255, g: 255, b: 0, value: 0x02 }
+  { name: "Đen", r: 0, g: 0, b: 0, value: 0x00 },
+  { name: "Trắng", r: 255, g: 255, b: 255, value: 0x01 },
+  { name: "Đỏ", r: 255, g: 0, b: 0, value: 0x03 },
+  { name: "Vàng", r: 255, g: 255, b: 0, value: 0x02 }
 ];
 
-// 三色调色板
+// Bảng màu ba màu
 const threeColorPalette = [
-  { name: "黑色", r: 0, g: 0, b: 0, value: 0x00 },
-  { name: "白色", r: 255, g: 255, b: 255, value: 0x01 },
-  { name: "红色", r: 255, g: 0, b: 0, value: 0x02 }
+  { name: "Đen", r: 0, g: 0, b: 0, value: 0x00 },
+  { name: "Trắng", r: 255, g: 255, b: 255, value: 0x01 },
+  { name: "Đỏ", r: 255, g: 0, b: 0, value: 0x02 }
 ];
 
 function adjustContrast(imageData, factor) {
@@ -106,9 +106,9 @@ function findClosestColor(r, g, b, mode) {
     palette = rgbPalette;
   }
 
-  // 蓝色特殊情况（仅限非三色、四色模式）
+  // Trường hợp đặc biệt màu xanh dương (chỉ áp dụng khi không dùng chế độ ba màu hoặc bốn màu)
   if (mode !== 'fourColor' && mode !== 'threeColor' && r < 50 && g < 150 && b > 100) {
-    return rgbPalette[4]; // 蓝色
+    return rgbPalette[4]; // Xanh dương
   }
 
   if (mode === 'BWR') return findNearestColor({ r, g, b }, palette);
@@ -260,7 +260,7 @@ function atkinsonDither(imageData, strength, mode) {
 }
 
 function stuckiDither(imageData, strength, mode) {
-  // 执行Stucki错误扩散算法以处理图像
+  // Áp dụng thuật toán khuếch tán sai số Stucki để xử lý ảnh
   const width = imageData.width;
   const height = imageData.height;
   const data = imageData.data;
@@ -559,7 +559,7 @@ function decodeProcessedData(processedData, width, height, mode) {
         const colorValue = (x % 2 === 0)
           ? (processedData[newIndex] >> 4) & 0x0F
           : processedData[newIndex] & 0x0F;
-        const color = rgbPalette.find(c => c.value === colorValue) || rgbPalette[1]; // 默认白色
+        const color = rgbPalette.find(c => c.value === colorValue) || rgbPalette[1]; // Mặc định màu Trắng
         const index = (y * width + x) * 4;
         data[index] = color.r;
         data[index + 1] = color.g;
@@ -569,17 +569,17 @@ function decodeProcessedData(processedData, width, height, mode) {
     }
   } else if (mode === 'fourColor') {
     const fourColorValues = [
-      { value: 0x00, r: 0, g: 0, b: 0 },      // 黑色
-      { value: 0x01, r: 255, g: 255, b: 255 }, // 白色
-      { value: 0x03, r: 255, g: 0, b: 0 },     // 红色
-      { value: 0x02, r: 255, g: 255, b: 0 }    // 黄色
+      { value: 0x00, r: 0, g: 0, b: 0 },      // Đen
+      { value: 0x01, r: 255, g: 255, b: 255 }, // Trắng
+      { value: 0x03, r: 255, g: 0, b: 0 },     // Đỏ
+      { value: 0x02, r: 255, g: 255, b: 0 }    // Vàng
     ];
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const newIndex = (y * width + x) / 4 | 0;
         const shift = 6 - ((x % 4) * 2);
         const value = (processedData[newIndex] >> shift) & 0x03;
-        const color = fourColorValues.find(c => c.value === value) || fourColorValues[1]; // 默认白色
+        const color = fourColorValues.find(c => c.value === value) || fourColorValues[1]; // Mặc định màu Trắng
         const index = (y * width + x) * 4;
         data[index] = color.r;
         data[index + 1] = color.g;
@@ -595,7 +595,7 @@ function decodeProcessedData(processedData, width, height, mode) {
         const bitIndex = 7 - (x % 8);
         const bit = (processedData[byteIndex] >> bitIndex) & 1;
         const index = (y * width + x) * 4;
-        data[index] = bit ? 255 : 0; // 白或黑
+        data[index] = bit ? 255 : 0; // Trắng hoặc đen
         data[index + 1] = bit ? 255 : 0;
         data[index + 2] = bit ? 255 : 0;
         data[index + 3] = 255;
@@ -613,12 +613,12 @@ function decodeProcessedData(processedData, width, height, mode) {
         const redWhiteBit = (redWhiteData[byteIndex] >> bitIndex) & 1;
         const index = (y * width + x) * 4;
         if (!redWhiteBit) {
-          // 红色
+          // Đỏ
           data[index] = 255;
           data[index + 1] = 0;
           data[index + 2] = 0;
         } else {
-          // 黑或白
+          // Đen hoặc Trắng
           data[index] = blackWhiteBit ? 255 : 0;
           data[index + 1] = blackWhiteBit ? 255 : 0;
           data[index + 2] = blackWhiteBit ? 255 : 0;
@@ -664,8 +664,8 @@ function processImageData(imageData, mode) {
         const r = data[index];
         const g = data[index + 1];
         const b = data[index + 2];
-        const closest = findClosestColor(r, g, b, mode); // 使用 fourColorPalette
-        const colorValue = closest.value; // 0x00 (黑), 0x01 (白), 0x02 (红), 0x03 (黄)
+        const closest = findClosestColor(r, g, b, mode); // Sử dụng fourColorPalette
+        const colorValue = closest.value; // 0x00 (đen), 0x01 (trắng), 0x02 (đỏ), 0x03 (vàng)
         const newIndex = (y * width + x) / 4 | 0;
         const shift = 6 - ((x % 4) * 2);
         processedData[newIndex] |= (colorValue << shift);

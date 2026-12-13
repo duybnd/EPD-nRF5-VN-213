@@ -91,7 +91,7 @@ function resetVariables() {
 
 async function write(cmd, data, withResponse = true) {
   if (!epdChar) {
-    addLog("服务不可用，请检查蓝牙连接");
+    addLog("Dịch vụ không khả dụng, vui lòng kiểm tra kết nối Bluetooth");
     return false;
   }
   let payload = [cmd];
@@ -114,7 +114,7 @@ async function writeImage(data, step = 'bw') {
   const interleavedCount = document.getElementById('interleavedcount').value;
   let noReplyCount = interleavedCount;
   let totalRleLength = 0;
-  const stepText = step === 'bw' ? '数据块' : '红色块';
+  const stepText = step === 'bw' ? 'Khối dữ liệu' : 'Khối đỏ';
 
   // Use RLE only when its complete encoded stream is smaller than the
   // original data. Each RLE chunk contains complete codes.
@@ -134,7 +134,7 @@ async function writeImage(data, step = 'bw') {
     }
 
     const currentTime = (new Date().getTime() - startTime) / 1000.0;
-    setStatus(`${stepText}: ${i + 1}/${totalChunks}, 总用时: ${currentTime}s`);
+    setStatus(`${stepText}: ${i + 1}/${totalChunks}, Tổng thời gian: ${currentTime}s`);
 
     const payload = [
       rleSupport
@@ -162,7 +162,7 @@ async function setDriver() {
 
 async function syncTime(mode) {
   if (mode === 2) {
-    if (!confirm('提醒：时钟模式目前使用全刷实现，此功能目前多用于修复老化屏残影问题，不建议长期开启，是否继续？')) return;
+    if (!confirm('Chú ý: Chế độ đồng hồ sử dụng làm mới toàn màn hình, chủ yếu để khắc phục bóng lưu do lão hóa, không khuyến nghị bật lâu dài. Tiếp tục?')) return;
   }
   const timestamp = new Date().getTime() / 1000;
   const data = new Uint8Array([
@@ -174,15 +174,15 @@ async function syncTime(mode) {
     mode
   ]);
   await write(EpdCmd.SET_TIME, data);
-  addLog("时间已同步！");
-  addLog("屏幕刷新完成前请不要操作。");
+  addLog("Đã đồng bộ thời gian!");
+  addLog("Vui lòng không thao tác trước khi màn hình hoàn tất làm mới.");
 }
 
 async function clearScreen() {
-  if (confirm('确认清除屏幕内容?')) {
+  if (confirm('Xác nhận xóa nội dung màn hình?')) {
     await write(EpdCmd.CLEAR);
-    addLog("清屏指令已发送！");
-    addLog("屏幕刷新完成前请不要操作。");
+    addLog("Đã gửi lệnh xóa màn hình!");
+    addLog("Vui lòng không thao tác trước khi màn hình hoàn tất làm mới.");
   }
 }
 
@@ -222,7 +222,7 @@ function convertUC8159(blackWhiteData, redWhiteData) {
 
 async function sendimg() {
   if (cropManager.isCropMode()) {
-    alert("请先完成图片裁剪！发送已取消。");
+    alert("Vui lòng hoàn tất cắt ảnh trước! Đã hủy gửi.");
     return;
   }
 
@@ -232,10 +232,10 @@ async function sendimg() {
   const selectedOption = epdDriverSelect.options[epdDriverSelect.selectedIndex];
 
   if (selectedOption.getAttribute('data-size') !== canvasSize) {
-    if (!confirm("警告：画布尺寸和驱动不匹配，是否继续？")) return;
+    if (!confirm("Cảnh báo: kích thước khung vẽ không khớp trình điều khiển. Tiếp tục?")) return;
   }
   if (selectedOption.getAttribute('data-color') !== ditherMode) {
-    if (!confirm("警告：颜色模式和驱动不匹配，是否继续？")) return;
+    if (!confirm("Cảnh báo: chế độ màu không khớp trình điều khiển. Tiếp tục?")) return;
   }
 
   startTime = new Date().getTime();
@@ -269,7 +269,7 @@ async function sendimg() {
   } else if (ditherMode === 'fourColor' || ditherMode === 'sixColor') {
     await writeImage(processedData, 'bw');
   } else {
-    addLog("当前固件不支持此颜色模式。");
+    addLog("Firmware hiện tại không hỗ trợ chế độ màu này.");
     updateButtonStatus();
     return;
   }
@@ -278,9 +278,9 @@ async function sendimg() {
   updateButtonStatus();
 
   const sendTime = (new Date().getTime() - startTime) / 1000.0;
-  addLog(`发送完成！耗时: ${sendTime}s`);
-  setStatus(`发送完成！耗时: ${sendTime}s`);
-  addLog("屏幕刷新完成前请不要操作。");
+  addLog(`Gửi hoàn tất! Thời gian: ${sendTime}s`);
+  setStatus(`Gửi hoàn tất! Thời gian: ${sendTime}s`);
+  addLog("Vui lòng không thao tác trước khi màn hình hoàn tất làm mới.");
   setTimeout(() => {
     status.parentElement.style.display = "none";
   }, 5000);
@@ -288,7 +288,7 @@ async function sendimg() {
 
 function downloadDataArray() {
   if (cropManager.isCropMode()) {
-    alert("请先完成图片裁剪！下载已取消。");
+    alert("Vui lòng hoàn tất cắt ảnh trước! Đã hủy tải.");
     return;
   }
 
@@ -297,8 +297,8 @@ function downloadDataArray() {
   const processedData = processImageData(imageData, mode);
 
   if (mode === 'sixColor' && processedData.length !== canvas.width * canvas.height) {
-    console.log(`错误：预期${canvas.width * canvas.height}字节，但得到${processedData.length}字节`);
-    addLog('数组大小不匹配。请检查图像尺寸和模式。');
+    console.log(`Lỗi: mong đợi ${canvas.width * canvas.height} byte, nhưng nhận được ${processedData.length} byte`);
+    addLog('Kích thước mảng không khớp. Vui lòng kiểm tra kích thước và chế độ ảnh.');
     return;
   }
 
@@ -346,8 +346,8 @@ function updateButtonStatus(forceDisabled = false) {
 function disconnect() {
   updateButtonStatus();
   resetVariables();
-  addLog('已断开连接.');
-  document.getElementById("connectbutton").innerHTML = '连接';
+  addLog('Đã ngắt kết nối.');
+  document.getElementById("connectbutton").innerHTML = 'Kết nối';
 }
 
 async function preConnect() {
@@ -367,10 +367,10 @@ async function preConnect() {
     } catch (e) {
       console.error(e);
       if (e.message) addLog("requestDevice: " + e.message);
-      addLog("请检查蓝牙是否已开启，且使用的浏览器支持蓝牙！建议使用以下浏览器：");
-      addLog("• 电脑: Chrome/Edge");
+      addLog("Hãy kiểm tra Bluetooth đã bật và trình duyệt hỗ trợ Bluetooth! Trình duyệt được khuyến nghị:");
+      addLog("• Máy tính: Chrome/Edge");
       addLog("• Android: Chrome/Edge");
-      addLog("• iOS: Bluefy 浏览器");
+      addLog("• iOS: trình duyệt Bluefy");
       return;
     }
 
@@ -383,14 +383,14 @@ async function reConnect() {
   if (bleDevice != null && bleDevice.gatt.connected)
     bleDevice.gatt.disconnect();
   resetVariables();
-  addLog("正在重连");
+  addLog("Đang kết nối lại");
   setTimeout(async function () { await connect(); }, 300);
 }
 
 function handleNotify(value, idx) {
   const data = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
   if (idx == 0) {
-    if (debugMode) addLog(`收到配置：${bytes2hex(data)}`);
+    if (debugMode) addLog(`Đã nhận cấu hình:${bytes2hex(data)}`);
     const epdpins = document.getElementById("epdpins");
     const epddriver = document.getElementById("epddriver");
     epdpins.value = bytes2hex(data.slice(0, 7));
@@ -403,15 +403,15 @@ function handleNotify(value, idx) {
     if (msg.startsWith('mtu=') && msg.length > 4) {
       const mtuSize = parseInt(msg.substring(4));
       document.getElementById('mtusize').value = mtuSize;
-      if (debugMode) addLog(`MTU 已更新为: ${mtuSize}`);
+      if (debugMode) addLog(`Đã cập nhật MTU thành: ${mtuSize}`);
       if (msg.includes('rle=1')) {
         rleSupport = true;
-        if (debugMode) addLog('已开启 RLE 压缩传输支持');
+        if (debugMode) addLog('Đã bật hỗ trợ truyền nén RLE');
       }
     } else if (debugMode && msg.startsWith('t=') && msg.length > 2) {
       const t = parseInt(msg.substring(2)) + new Date().getTimezoneOffset() * 60;
-      addLog(`远端时间: ${new Date(t * 1000).toLocaleString()}`);
-      addLog(`本地时间: ${new Date().toLocaleString()}`);
+      addLog(`Thời gian thiết bị: ${new Date(t * 1000).toLocaleString()}`);
+      addLog(`Thời gian máy tính: ${new Date().toLocaleString()}`);
     }
   }
 }
@@ -420,7 +420,7 @@ async function connect() {
   if (bleDevice == null || epdChar != null) return;
 
   try {
-    addLog("正在连接: " + bleDevice.name);
+    addLog("Đang kết nối: " + bleDevice.name);
     gattServer = await bleDevice.gatt.connect();
     epdService = await gattServer.getPrimaryService('62750001-d828-918d-fb46-b6c11c675aec');
     epdChar = await epdService.getCharacteristic('62750002-d828-918d-fb46-b6c11c675aec');
@@ -436,18 +436,18 @@ async function connect() {
     const versionData = await versionChar.readValue();
     const data = new Uint8Array(versionData.buffer, versionData.byteOffset, versionData.byteLength);
     if (data.length > 1)
-      addLog(`固件版本: ${textDecoder.decode(data)}`);
+      addLog(`Phiên bản firmware: ${textDecoder.decode(data)}`);
     else if (data.length === 1)
-      addLog(`固件版本: ${data[0] >> 4}.${data[0] & 0x0f}`);
+      addLog(`Phiên bản firmware: ${data[0] >> 4}.${data[0] & 0x0f}`);
     else
-      addLog('无法获取固件版本');
+      addLog('Không thể lấy phiên bản firmware');
   } catch (e) {
     console.error(e);
     const oldURL = "https://tsl0922.github.io/EPD-nRF5/v1.5";
-    alert("!!!注意!!!\n当前固件版本过低，可能无法正常使用部分功能，建议升级到最新版本。");
-    if (confirm('是否访问旧版本上位机？')) location.href = oldURL;
+    alert("!!!Chú ý!!!\nPhiên bản firmware hiện tại quá cũ, một số chức năng có thể không hoạt động; vui lòng nâng cấp.");
+    if (confirm('Có muốn truy cập giao diện điều khiển phiên bản cũ không?')) location.href = oldURL;
     setTimeout(() => {
-      addLog(`如遇到问题，可访问旧版本上位机: ${oldURL}`);
+      addLog(`Nếu gặp sự cố, vui lòng truy cập giao diện điều khiển cũ: ${oldURL}`);
     }, 500);
   }
 
@@ -463,7 +463,7 @@ async function connect() {
 
   await write(EpdCmd.INIT);
 
-  document.getElementById("connectbutton").innerHTML = '断开';
+  document.getElementById("connectbutton").innerHTML = 'Ngắt kết nối';
   updateButtonStatus();
 }
 
@@ -533,7 +533,7 @@ function updateImage() {
       ctx.drawImage(image, 0, 0, image.width, image.height, 0, 0, canvas.width, canvas.height);
       convertDithering();
     } else {
-      alert(`图片宽高比例与画布不匹配，将进入裁剪模式。\n请放大图片后移动图片使其充满画布, 再点击"完成"按钮。`);
+      alert(`Tỷ lệ ảnh không khớp khung vẽ, chế độ cắt sẽ được mở.\nHãy phóng to và di chuyển ảnh để phủ đầy khung vẽ, sau đó nhấn "Hoàn tất".`);
       paintManager.setActiveTool(null, '');
       cropManager.initializeCrop();
     }
@@ -593,7 +593,7 @@ function rotateCanvas() {
 }
 
 function clearCanvas() {
-  if (confirm('清除画布内容?')) {
+  if (confirm('Xóa nội dung khung vẽ?')) {
     fillCanvas('white');
     paintManager.clearElements(); // Clear stored text positions and line segments
     if (cropManager.isCropMode()) cropManager.exitCropMode();
@@ -649,12 +649,12 @@ function checkDebugMode() {
 
   if (debugMode) {
     document.body.classList.add('dark-mode');
-    link.innerHTML = '正常模式';
+    link.innerHTML = 'Chế độ thường';
     link.setAttribute('href', window.location.pathname);
-    addLog("注意：开发模式功能已开启！不懂请不要随意修改，否则后果自负！");
+    addLog("Chú ý: Chế độ phát triển đã bật. Không hiểu thì không nên thay đổi, vì bạn sẽ tự chịu trách nhiệm.");
   } else {
     document.body.classList.remove('dark-mode');
-    link.innerHTML = '开发模式';
+    link.innerHTML = 'Chế độ phát triển';
     link.setAttribute('href', window.location.pathname + '?debug=true');
   }
 }

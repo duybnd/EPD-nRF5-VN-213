@@ -1,22 +1,25 @@
 ﻿#include "Lunar.h"
 
-const char Lunar_MonthString[13][7] = {"----", "正月", "二月", "三月", "四月", "五月", "六月",
-                                       "七月", "八月", "九月", "十月", "冬月", "腊月"};
+const char Lunar_MonthString[13][32] = {"----", "T 1", "T 2", "T 3", "T 4", "T 5",
+                                        "T 6", "T 7", "T 8", "T 9", "T 10",
+                                        "T 11", "T 12"};
 
-const char Lunar_MonthLeapString[2][4] = {" ", "闰"};
+const char Lunar_MonthLeapString[2][8] = {" ", "Nhuận"};
 
-const char Lunar_DateString[31][7] = {"----", "初一", "初二", "初三", "初四", "初五", "初六", "初七",
-                                      "初八", "初九", "初十", "十一", "十二", "十三", "十四", "十五",
-                                      "十六", "十七", "十八", "十九", "二十", "廿一", "廿二", "廿三",
-                                      "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"};
+const char Lunar_DateString[31][12] = {"----", "Mùng 1", "Mùng 2", "Mùng 3", "Mùng 4", "Mùng 5",
+                                       "Mùng 6", "Mùng 7", "Mùng 8", "Mùng 9", "Mùng 10",
+                                       "Ngày 11", "Ngày 12", "Ngày 13", "Ngày 14", "Ngày 15",
+                                       "Ngày 16", "Ngày 17", "Ngày 18", "Ngày 19", "Ngày 20",
+                                       "Ngày 21", "Ngày 22", "Ngày 23", "Ngày 24", "Ngày 25",
+                                       "Ngày 26", "Ngày 27", "Ngày 28", "Ngày 29", "Ngày 30"};
 
-const char Lunar_DayString[7][4] = {"日", "一", "二", "三", "四", "五", "六"};
+const char Lunar_DayString[7][12] = {"CN", "T2", "T3", "T4", "T5", "T6", "T7"};
 
-const char Lunar_ZodiacString[12][4] = {"猴", "鸡", "狗", "猪", "鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊"};
+const char Lunar_ZodiacString[12][8] = {"Thân", "Dậu", "Tuất", "Hợi", "Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi"};
 
-const char Lunar_StemStrig[10][4] = {"庚", "辛", "壬", "癸", "甲", "乙", "丙", "丁", "戊", "己"};
+const char Lunar_StemStrig[10][8] = {"Canh", "Tân", "Nhâm", "Quý", "Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ"};
 
-const char Lunar_BranchStrig[12][4] = {"申", "酉", "戌", "亥", "子", "丑", "寅", "卯", "辰", "巳", "午", "未"};
+const char Lunar_BranchStrig[12][8] = {"Thân", "Dậu", "Tuất", "Hợi", "Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi"};
 
 /* 2000 ~ 2199  */
 const uint32_t lunar_month_days[] = {
@@ -146,14 +149,14 @@ uint8_t LUNAR_GetStem(const struct Lunar_Date* lunar) { return lunar->Year % 10;
 uint8_t LUNAR_GetBranch(const struct Lunar_Date* lunar) { return lunar->Year % 12; }
 
 /*********************************************************************************************************
- **         以下为24节气计算相关程序
+ **         Chương trình tính 24 tiết khí
  **------------------------------------------------------------------------------------------------------
  ********************************************************************************************************/
 
 /*
- 每年24节气标志表
- 有兴趣的朋友可按照上面给的原理添加其它年份的表格
- 不是很清楚的朋友可给我发EMAIL
+ Bảng dấu hiệu 24 tiết khí hàng năm
+ Có thể bổ sung bảng cho các năm khác theo nguyên lý trên
+ Gửi email nếu cần làm rõ hơn
  */
 static const uint8_t YearMonthBit[160] = {
     0x4E, 0xA6, 0x99,  // 2000
@@ -213,37 +216,37 @@ static const uint8_t YearMonthBit[160] = {
     0xBE, 0xA6, 0x18,  // 2050
 };
 static const uint8_t days[24] = {
-    6, 20, 4, 19, 6, 21,  // 一月到三月  的节气基本日期
-    5, 20, 6, 21, 6, 21,  // 四月到六月  的节气基本日期
-    7, 23, 8, 23, 8, 23,  // 七月到九月  的节气基本日期
-    8, 24, 8, 22, 7, 22,  // 十月到十二月的节气基本日期
+    6, 20, 4, 19, 6, 21,  // Ngày cơ bản của tiết khí tháng 1 đến tháng 3
+    5, 20, 6, 21, 6, 21,  // Ngày cơ bản của tiết khí tháng 4 đến tháng 6
+    7, 23, 8, 23, 8, 23,  // Ngày cơ bản của tiết khí tháng 7 đến tháng 9
+    8, 24, 8, 22, 7, 22,  // Ngày cơ bản của tiết khí tháng 10 đến tháng 12
 };
-/*立春、雨水、惊蛰、春分、清明、谷雨、立夏、小满、芒种、夏至、小暑、大暑、立秋、处暑、白露、秋分、寒露、霜降、立冬、小雪、大雪、冬至、小寒、大寒
+/* Tiết khí: Tiểu Hàn, Đại Hàn, Lập Xuân, Vũ Thủy, Kinh Trập, Xuân Phân, Thanh Minh, Cốc Vũ,
+   Lập Hạ, Tiểu Mãn, Mang Chủng, Hạ Chí, Tiểu Thử, Đại Thử, Lập Thu, Xử Thử,
+   Bạch Lộ, Thu Phân, Hàn Lộ, Sương Giáng, Lập Đông, Tiểu Tuyết, Đại Tuyết, Đông Chí
  *
  */
-const char JieQiStr[24][7] = {
-    "小寒", "大寒", "立春", "雨水", "惊蛰", "春分", "清明", "谷雨", "立夏", "小满", "芒种", "夏至",
-    "小暑", "大暑", "立秋", "处暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至",
+const char JieQiStr[24][16] = {
+    "Tiểu Hàn", "Đại Hàn", "Lập Xuân", "Vũ Thủy", "Kinh Trập", "Xuân Phân", "Thanh Minh", "Cốc Vũ",
+    "Lập Hạ", "Tiểu Mãn", "Mang Chủng", "Hạ Chí", "Tiểu Thử", "Đại Thử", "Lập Thu", "Xử Thử",
+    "Bạch Lộ", "Thu Phân", "Hàn Lộ", "Sương Giáng", "Lập Đông", "Tiểu Tuyết", "Đại Tuyết", "Đông Chí",
 };
 const uint8_t MonthDayMax[12] = {
     31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
 };
 
 /*********************************************************************************************************
- ** 函数名称:GetJieQi
- ** 功能描述:输入公历日期得到本月24节气日期 day<15返回上半月节气,反之返回下半月
- **          如:GetJieQiStr(2007,02,08,str) 返回str[0]=4
- ** 输　入:  year        公历年
- **          month       公历月
- **          day         公历日
- **          str         储存对应本月节气日期地址   1Byte
- ** 输　出:  1           成功
- **          0           失败
- ** 作　者:  赖皮        ★〓个人原创〓★
- ** 日　期:  2007年02月08日
+ ** Tên hàm: GetJieQi
+ ** Mô tả: Nhận ngày dương lịch và trả về ngày tiết khí trong tháng
+ ** Ví dụ: GetJieQiStr(2007,02,08,str) trả về str[0]=4
+ ** Đầu vào: year - năm; month - tháng; day - ngày
+ ** Đầu ra: JQdate - địa chỉ lưu ngày tiết khí
+ ** Kết quả: 1 thành công; 0 thất bại
+ ** Tác giả: Lai Pi
+ ** Ngày: 08/02/2007
  **-------------------------------------------------------------------------------------------------------
- ** 修改人:
- ** 日　期:
+ ** Người chỉnh sửa:
+ ** Ngày:
  **------------------------------------------------------------------------------------------------------
  ********************************************************************************************************/
 uint8_t GetJieQi(uint16_t myear, uint8_t mmonth, uint8_t mday, uint8_t* JQdate) {
@@ -251,15 +254,15 @@ uint8_t GetJieQi(uint16_t myear, uint8_t mmonth, uint8_t mday, uint8_t* JQdate) 
 
     if ((myear < 2000) || (myear > 2050)) return 0;
     if ((mmonth == 0) || (mmonth > 12)) return 0;
-    JQ = (mmonth - 1) * 2;  // 获得节气顺序标号(0～23
-    if (mday >= 15) JQ++;   // 判断是否是上半月
+    JQ = (mmonth - 1) * 2;  // Lấy chỉ số tiết khí
+    if (mday >= 15) JQ++;   // Xác định nửa tháng
 
-    bak1 = YearMonthBit[(myear - 2000) * 3 + JQ / 8];  // 获得节气日期相对值所在字节
-    value = ((bak1 << (JQ % 8)) & 0x80);               // 获得节气日期相对值状态
+    bak1 = YearMonthBit[(myear - 2000) * 3 + JQ / 8];  // Lấy byte chứa giá trị tương đối
+    value = ((bak1 << (JQ % 8)) & 0x80);               // Lấy trạng thái bit
 
     *JQdate = days[JQ];
     if (value != 0) {
-        // 判断年份,以决定节气相对值1代表1,还是－1。
+        // Xác định năm để điều chỉnh ngày tiết khí
         if ((JQ == 1 || JQ == 11 || JQ == 18 || JQ == 21) && myear < 2044)
             (*JQdate)++;
         else
@@ -269,19 +272,15 @@ uint8_t GetJieQi(uint16_t myear, uint8_t mmonth, uint8_t mday, uint8_t* JQdate) 
 }
 
 /*********************************************************************************************************
- ** 函数名称:GetJieQiStr位置
- **          如:GetJieQiStr(2007,02,08,day) 返回str="离雨水还有11天" day式距离几天
- ** 输　入:  year        公历年
- **          month       公历月
- **          day         公历日
- **          str         储存24节气字符串地址   15Byte
- ** 输　出:  1           成功
- **          0xFF           失败
- ** 作　者:  赖皮        ★〓个人原创〓★
- ** 日　期:  2007年02月08日
+ ** Tên hàm: GetJieQiStr
+ ** Ví dụ: GetJieQiStr(2007,02,08,day) trả về tên tiết khí và số ngày còn lại
+ ** Đầu vào: year - năm; month - tháng; day - ngày
+ ** Đầu ra: 1 thành công; 0xFF thất bại
+ ** Tác giả: Lai Pi
+ ** Ngày: 08/02/2007
  **-------------------------------------------------------------------------------------------------------
- ** 修改人:
- ** 日　期:
+ ** Người chỉnh sửa:
+ ** Ngày:
  **------------------------------------------------------------------------------------------------------
  ********************************************************************************************************/
 uint8_t GetJieQiStr(uint16_t myear, uint8_t mmonth, uint8_t mday, uint8_t* day) {
@@ -289,32 +288,31 @@ uint8_t GetJieQiStr(uint16_t myear, uint8_t mmonth, uint8_t mday, uint8_t* day) 
 
     if (GetJieQi(myear, mmonth, mday, &JQdate) == 0) return 0xFF;
 
-    JQ = (mmonth - 1) * 2;  // 获得节气顺序标号(0～23
+    JQ = (mmonth - 1) * 2;  // Lấy chỉ số tiết khí
 
-    if (mday >= 15) JQ++;  // 判断是否是上半月
+    if (mday >= 15) JQ++;  // Xác định nửa tháng
 
-    if (mday == JQdate)  // 今天正是一个节气日
+    if (mday == JQdate)  // Hôm nay là ngày tiết khí
     {
         *day = 0;
         return JQ;
     }
-    // 今天不是一个节气日
-    // StrCopy(str, (uint8_t *)"离小寒还有??天", 15);
+    // Hôm nay không phải ngày tiết khí
 
-    if (mday < JQdate)  // 如果今天日期小于本月的节气日期
+    if (mday < JQdate)  // Ngày hôm nay trước ngày tiết khí
     {
         mday = JQdate - mday;
-    } else  // 如果今天日期大于本月的节气日期
+    } else  // Ngày hôm nay sau ngày tiết khí
     {
         JQ++;
 
         if (mday < 15) {
             GetJieQi(myear, mmonth, 15, &JQdate);
             mday = JQdate - mday;
-        } else  // 翻月
+        } else  // Sang tháng tiếp theo
         {
             MaxDay = MonthDayMax[mmonth - 1];
-            if (mmonth == 2)  // 润月问题
+            if (mmonth == 2)  // Xử lý tháng 2
             {
                 if ((myear % 4 == 0) && ((myear % 100 != 0) || (myear % 400 == 0))) MaxDay++;
             }
@@ -327,20 +325,20 @@ uint8_t GetJieQiStr(uint16_t myear, uint8_t mmonth, uint8_t mday, uint8_t* day) 
     return JQ;
 }
 
-uint32_t SEC_PER_YR[2] = {31536000, 31622400};  // 闰年和非闰年的秒数
+uint32_t SEC_PER_YR[2] = {31536000, 31622400};  // Số giây trong năm nhuận và năm không nhuận
 uint32_t SEC_PER_MT[2][12] = {
     {2678400, 2419200, 2678400, 2592000, 2678400, 2592000, 2678400, 2678400, 2592000, 2678400, 2592000, 2678400},
     {2678400, 2505600, 2678400, 2592000, 2678400, 2592000, 2678400, 2678400, 2592000, 2678400, 2592000, 2678400},
 };
-#define SECOND_OF_DAY 86400  // 一天多少秒
+#define SECOND_OF_DAY 86400  // Số giây trong một ngày
 
 /**
  * @Name       : static int is_leap(int yr)
- * @Description: 判断是否为闰年
- * 				"非整百年份：能被4整除的是闰年。"
- * 				"整百年份：能被400整除的是闰年。"
- * @In         : 待机算的年份
- * @Out        : 1：是闰年   0：非闰年
+ * @Description: Kiểm tra năm nhuận
+ * 				Năm không tròn trăm: chia hết cho 4 là năm nhuận.
+ * 				Năm tròn trăm: chia hết cho 400 là năm nhuận.
+ * @In         : Năm cần tính
+ * @Out        : 1: năm nhuận; 0: năm không nhuận
  * @Author     : Denis
  */
 int is_leap(int yr) {
@@ -353,9 +351,9 @@ int is_leap(int yr) {
 /**
  * @Name       : static unsigned char day_of_week_get(unsigned char month, unsigned char day,
                                      unsigned short year)
- * @Description: 根据输入的年月日计算当天为星期几
- * @In         : 年、月、日
- * @Out        : 星期几
+ * @Description: Tính thứ trong tuần từ năm, tháng, ngày đã nhập
+ * @In         : Năm, tháng, ngày
+ * @Out        : Thứ trong tuần
  * @Author     : Denis
  */
 unsigned char day_of_week_get(unsigned char month, unsigned char day, unsigned short year) {
@@ -409,7 +407,7 @@ void transformTime(uint32_t unix_time, struct devtm* result) {
 uint8_t map[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
 /*
-获取一个月最后一天值
+Lấy ngày cuối cùng của một tháng
 */
 uint8_t get_last_day(uint16_t year, uint8_t month) {
     if (month % 12 == 1) {
@@ -419,11 +417,11 @@ uint8_t get_last_day(uint16_t year, uint8_t month) {
 }
 
 /*
-获取一个月第一天星期值
+Lấy thứ trong tuần của ngày đầu tiên của tháng
 */
 uint8_t get_first_day_week(uint16_t year, uint8_t month) { return day_of_week_get(month, 1, year); }
 
-// 时间结构体转时间戳
+// Chuyển cấu trúc thời gian thành timestamp
 uint32_t transformTimeStruct(struct devtm* result) {
     uint32_t Cyear = 0;
     for (uint16_t i = 1970; i < result->tm_year; i++) {
