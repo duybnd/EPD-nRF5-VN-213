@@ -445,6 +445,11 @@
               <FilePath>..\GUI\fonts.c</FilePath>
             </File>
             <File>
+              <FileName>fonts_ui.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\GUI\fonts_ui.c</FilePath>
+            </File>
+            <File>
               <FileName>u8g2_font.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\GUI\u8g2_font.c</FilePath>
@@ -1080,6 +1085,11 @@
               <FileName>fonts.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\GUI\fonts.c</FilePath>
+            </File>
+            <File>
+              <FileName>fonts_ui.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\GUI\fonts_ui.c</FilePath>
             </File>
             <File>
               <FileName>u8g2_font.c</FileName>

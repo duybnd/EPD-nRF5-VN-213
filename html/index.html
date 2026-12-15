@@ -3,257 +3,329 @@
 
 <head>
 	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>墨水屏日历</title>
-	<link rel="shortcut icon" type="image/png" href="favicon.png">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="theme-color" content="#000000">
+	<meta name="color-scheme" content="dark">
+	<title data-i18n="title">E-Paper Calendar</title>
+	<link rel="icon" type="image/svg+xml" href="logo.svg">
+	<link rel="alternate icon" type="image/png" href="favicon.png">
+	<link rel="apple-touch-icon" href="favicon.png">
 	<link rel="stylesheet" href="css/main.css">
 </head>
 
 <body>
-	<div class="main">
-		<h3>墨水屏日历</h3>
-		<fieldset>
-			<legend>蓝牙连接</legend>
-			<div class="flex-container">
-				<div class="flex-group">
-					<button id="connectbutton" type="button" class="primary" onclick="preConnect()">连接</button>
-					<button id="reconnectbutton" type="button" class="secondary" onclick="reConnect()">重连</button>
-					<button type="button" class="secondary" onclick="clearLog()">清空日志</button>
+	<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+
+	<header class="top">
+		<div class="brand">
+			<span class="brand-mark" aria-hidden="true"></span>
+			<span>nRF5-ePaper</span>
+		</div>
+		<div class="lang">
+			<span class="lang-icon" aria-hidden="true"></span>
+			<select id="lang-select" aria-label="Language"></select>
+		</div>
+	</header>
+
+	<main class="main">
+		<div class="hero">
+			<h1 data-i18n="title">E-Paper Calendar</h1>
+			<p class="lead" data-i18n="tagline">Set up your e-paper tag and send pictures to it over Bluetooth.</p>
+		</div>
+
+		<div class="deck">
+			<section class="card card-bluetooth">
+				<h2 data-i18n="bluetooth">Bluetooth</h2>
+				<div class="actions">
+					<button id="connectbutton" type="button" class="primary" onclick="preConnect()" data-i18n="connect">Connect</button>
+					<button id="reconnectbutton" type="button" class="secondary" onclick="reConnect()" data-i18n="reconnect">Reconnect</button>
+					<button type="button" class="secondary" onclick="clearLog()" data-i18n="clearLog">Clear log</button>
 				</div>
-				<div class="flex-group right debug">
-					<label for="epddriver">驱动</label>
-					<select id="epddriver" onchange="updateDitcherOptions()">
-						<option value="01" data-color="blackWhiteColor" data-size="4.2_400_300">4.2寸 (黑白, UC8176)</option>
-						<option value="03" data-color="threeColor" data-size="4.2_400_300">4.2寸 (三色, UC8176)</option>
-						<option value="04" data-color="blackWhiteColor" data-size="4.2_400_300">4.2寸 (黑白, SSD1619)</option>
-						<option value="02" data-color="threeColor" data-size="4.2_400_300">4.2寸 (三色, SSD1619)</option>
-						<option value="05" data-color="fourColor" data-size="4.2_400_300">4.2寸 (四色, JD79668)</option>
-						<option value="0f" data-color="blackWhiteColor" data-size="5.83_600_448">5.83寸低分 (黑白, UC8159)</option>
-						<option value="0e" data-color="threeColor" data-size="5.83_600_448">5.83寸低分 (三色, UC8159)</option>
-						<option value="11" data-color="blackWhiteColor" data-size="5.83_648_480">5.83寸 (黑白, UC8179)</option>
-						<option value="10" data-color="threeColor" data-size="5.83_648_480">5.83寸 (三色, UC8179)</option>
-						<option value="0d" data-color="fourColor" data-size="5.83_648_480">5.83寸 (四色, JD79665)</option>
-						<option value="06" data-color="blackWhiteColor" data-size="7.5_800_480">7.5寸 (黑白, UC8179)</option>
-						<option value="07" data-color="threeColor" data-size="7.5_800_480">7.5寸 (三色, UC8179)</option>
-						<option value="0c" data-color="fourColor" data-size="7.5_800_480">7.5寸 (四色, JD79665)</option>
-						<option value="08" data-color="blackWhiteColor" data-size="7.5_640_384">7.5寸低分 (黑白, UC8159)</option>
-						<option value="09" data-color="threeColor" data-size="7.5_640_384">7.5寸低分 (三色, UC8159)</option>
-						<option value="0a" data-color="blackWhiteColor" data-size="7.5_880_528">7.5寸HD (黑白, SSD1677)</option>
-						<option value="0b" data-color="threeColor" data-size="7.5_880_528">7.5寸HD (三色, SSD1677)</option>
-					</select>
-				</div>
-				<div class="flex-group debug">
-					<label for="epdpins">引脚</label>
-					<input id="epdpins" type="text" value="">
-					<button id="setDriverbutton" type="button" class="primary" onclick="setDriver()">确定</button>
-				</div>
-			</div>
-			<div class="log-container" id="log"></div>
-		</fieldset>
-		<fieldset>
-			<legend>设备控制</legend>
-			<div class="flex-container">
-				<div class="flex-group">
-					<button id="calendarmodebutton" type="button" class="primary" onclick="syncTime(1)">日历模式</button>
-					<button id="clockmodebutton" type="button" class="primary" onclick="syncTime(2)">时钟模式</button>
-					<button id="clearscreenbutton" type="button" class="secondary" onclick="clearScreen()">清除屏幕</button>
-				</div>
-				<div class="flex-group right debug">
-					<input type="text" id="cmdTXT" value="">
-					<button id="sendcmdbutton" type="button" class="primary" onclick="sendcmd()">发送命令</button>
-				</div>
-			</div>
-		</fieldset>
-		<fieldset>
-			<legend>蓝牙传图</legend>
-			<div class="flex-container">
-				<input type="file" id="imageFile" accept=".png,.jpg,.bmp,.webp,.jpeg" onchange="updateImage()">
-			</div>
-			<div class="flex-container options">
-				<div class="flex-group debug">
-					<label for="canvasSize">画布尺寸:</label>
-					<select id="canvasSize" onchange="updateCanvasSize()">
-						<option value="1.54_152_152">1.54 (152x152)</option>
-						<option value="1.54_200_200">1.54 (200x200)</option>
-						<option value="2.13_104_212">2.13 (104x212)</option>
-						<option value="2.13_122_250">2.13 (122x250)</option>
-						<option value="2.66_152_296">2.66 (152x296)</option>
-						<option value="2.66_184_360">2.66 (184x360)</option>
-						<option value="2.9_128_296">2.9 (128x296)</option>
-						<option value="2.9_168_384">2.9 (168x384)</option>
-						<option value="3.5_184_384">3.5 (184x384)</option>
-						<option value="3.5_360_600">3.5 (360x600)</option>
-						<option value="3.7_240_416">3.7 (240x416)</option>
-						<option value="3.7_280_480">3.7 (280x480)</option>
-						<option value="3.97_800_480">3.97 (800x480)</option>
-						<option value="3.98_768_552">3.98 (768x552)</option>
-						<option value="4.2_400_300" selected>4.2 (400x300)</option>
-						<option value="5.79_792_272">5.79 (792x272)</option>
-						<option value="5.83_600_448">5.83 (600x448)</option>
-						<option value="5.83_648_480">5.83 (648x480)</option>
-						<option value="7.5_640_384">7.5 (640x384)</option>
-						<option value="7.5_800_480">7.5 (800x480)</option>
-						<option value="7.5_880_528">7.5 (880x528)</option>
-						<option value="10.2_960_640">10.2 (960x640)</option>
-						<option value="10.85_1360_480">10.85 (1360x480)</option>
-						<option value="11.6_960_640">11.6 (960x640)</option>
-						<option value="4.0E6_600_400">4.0E6 (600x400)</option>
-						<option value="7.3E6_800_480">7.3E6 (800x480)</option>
-					</select>
-				</div>
-				<div class="flex-group debug">
-					<label for="ditherMode">颜色模式:</label>
-					<select id="ditherMode" onchange="applyDither()">
-						<option value="blackWhiteColor">双色(黑白)</option>
-						<option value="threeColor">三色(黑白红)</option>
-						<option value="fourColor">四色(黑白红黄)</option>
-						<option value="sixColor">六色(黑白红黄蓝绿)</option>
-					</select>
-				</div>
-				<div class="flex-group">
-					<label for="ditherAlg">抖动算法:</label>
-					<select id="ditherAlg" onchange="applyDither()">
-						<option value="floydSteinberg">Floyd-Steinberg</option>
-						<option value="atkinson">Atkinson</option>
-						<option value="bayer">Bayer</option>
-						<option value="stucki">Stucki</option>
-						<option value="jarvis">Jarvis-Judice-Ninke</option>
-						<option value="none">无抖动</option>
-					</select>
-				</div>
-				<div class="flex-group">
-					<label for="ditherStrength">抖动强度:</label>
-					<input type="range" min="0" max="5" step="0.1" value="1.0" id="ditherStrength">
-					<label id="ditherStrengthValue">1.0</label>
-				</div>
-				<div class="flex-group">
-					<label for="ditherContrast">对比度:</label>
-					<input type="range" min="0.5" max="2" step="0.1" value="1.2" id="ditherContrast">
-					<label id="ditherContrastValue">1.2</label>
-				</div>
-			</div>
-			<div class="flex-container options">
-				<div class="flex-group debug">
-					<label for="mtusize">MTU:</label>
-					<input type="number" id="mtusize" value="20" min="0" max="255">
-					<label for="interleavedcount">确认间隔:</label>
-					<input type="number" id="interleavedcount" value="50" min="0" max="500">
-				</div>
-			</div>
-			<div class="status-bar"><b>状态：</b><span id="status"></span></div>
-			<div class="flex-container">
-				<div class="flex-group">
-					<button type="button" class="secondary debug" onclick="rotateCanvas()">旋转画布</button>
-					<button type="button" class="secondary" onclick="clearCanvas()">清除画布</button>
-					<button type="button" class="secondary debug" onclick="downloadDataArray()">下载数组</button>
-					<button id="sendimgbutton" type="button" class="primary" onclick="sendimg()">发送图片</button>
-				</div>
-			</div>
-			<div class="canvas-container">
-				<div class="canvas-title"></div>
-				<canvas id="canvas" width="400" height="300"></canvas>
-				<div class="flex-container canvas-tools">
-					<div class="flex-group tool-buttons">
-						<button id="brush-mode" title="画笔" class="tool-button">✏️</button>
-						<button id="eraser-mode" title="橡皮擦" class="tool-button">🧽</button>
-						<button id="text-mode" title="添加文字" class="tool-button">T</button>
-						<button id="undo-btn" title="撤销 (Ctrl+Z)" class="tool-button hide">↶</button>
-						<button id="redo-btn" title="重做 (Ctrl+Y)" class="tool-button hide">↷</button>
-					</div>
-				</div>
-				<div class="flex-container canvas-tools">
-					<div class="flex-group brush-tools">
-						<label for="brush-color">颜色:</label>
-						<select id="brush-color">
-							<option value="#000000">黑色</option>
-							<option value="#FF0000">红色</option>
-							<option value="#FFFF00">黄色</option>
-							<option value="#00FF00">绿色</option>
-							<option value="#0000FF">蓝色</option>
-							<option value="#FFFFFF">白色</option>
+				<div class="rows debug">
+					<div class="row">
+						<label for="epddriver" data-i18n="driver">Driver</label>
+						<select id="epddriver" onchange="updateDitcherOptions()">
+							<option value="40" data-color="blackWhiteColor" data-size="2.13_128_250" data-ic="SSD1680">2.13" (B/W, SSD1680)</option>
+							<option value="41" data-color="threeColor" data-size="2.13_128_250" data-ic="SSD1680">2.13" (3-color, SSD1680)</option>
+							<option value="01" data-color="blackWhiteColor" data-size="4.2_400_300" data-ic="UC8176">4.2" (B/W, UC8176)</option>
+							<option value="03" data-color="threeColor" data-size="4.2_400_300" data-ic="UC8176">4.2" (3-color, UC8176)</option>
+							<option value="04" data-color="blackWhiteColor" data-size="4.2_400_300" data-ic="SSD1619">4.2" (B/W, SSD1619)</option>
+							<option value="02" data-color="threeColor" data-size="4.2_400_300" data-ic="SSD1619">4.2" (3-color, SSD1619)</option>
+							<option value="05" data-color="fourColor" data-size="4.2_400_300" data-ic="JD79668">4.2" (4-color, JD79668)</option>
+							<option value="0f" data-color="blackWhiteColor" data-size="5.83_600_448" data-ic="UC8159" data-lowres="1">5.83" low-res (B/W, UC8159)</option>
+							<option value="0e" data-color="threeColor" data-size="5.83_600_448" data-ic="UC8159" data-lowres="1">5.83" low-res (3-color, UC8159)</option>
+							<option value="11" data-color="blackWhiteColor" data-size="5.83_648_480" data-ic="UC8179">5.83" (B/W, UC8179)</option>
+							<option value="10" data-color="threeColor" data-size="5.83_648_480" data-ic="UC8179">5.83" (3-color, UC8179)</option>
+							<option value="0d" data-color="fourColor" data-size="5.83_648_480" data-ic="JD79665">5.83" (4-color, JD79665)</option>
+							<option value="06" data-color="blackWhiteColor" data-size="7.5_800_480" data-ic="UC8179">7.5" (B/W, UC8179)</option>
+							<option value="07" data-color="threeColor" data-size="7.5_800_480" data-ic="UC8179">7.5" (3-color, UC8179)</option>
+							<option value="0c" data-color="fourColor" data-size="7.5_800_480" data-ic="JD79665">7.5" (4-color, JD79665)</option>
+							<option value="08" data-color="blackWhiteColor" data-size="7.5_640_384" data-ic="UC8159" data-lowres="1">7.5" low-res (B/W, UC8159)</option>
+							<option value="09" data-color="threeColor" data-size="7.5_640_384" data-ic="UC8159" data-lowres="1">7.5" low-res (3-color, UC8159)</option>
+							<option value="0a" data-color="blackWhiteColor" data-size="7.5_880_528" data-ic="SSD1677" data-hd="1">7.5" HD (B/W, SSD1677)</option>
+							<option value="0b" data-color="threeColor" data-size="7.5_880_528" data-ic="SSD1677" data-hd="1">7.5" HD (3-color, SSD1677)</option>
 						</select>
-						<label for="brush-size">粗细:</label>
-						<input type="number" id="brush-size" value="2" min="1" max="100">
+					</div>
+					<div class="row">
+						<label for="epdpins" data-i18n="pins">Pins</label>
+						<div class="inline">
+							<input id="epdpins" type="text" value="">
+							<button id="setDriverbutton" type="button" class="primary" onclick="setDriver()" data-i18n="ok">OK</button>
+						</div>
 					</div>
 				</div>
-				<div class="flex-container canvas-tools">
-					<div class="flex-group text-tools">
-						<label for="font-family">字体:</label>
-						<select id="font-family">
+				<div class="log-container" id="log"></div>
+			</section>
+
+			<section class="card card-device">
+				<h2 data-i18n="deviceControl">Device control</h2>
+				<div class="tiles">
+					<button id="calendarmodebutton" type="button" class="primary tile tile-calendar" onclick="syncTime(1)" data-i18n="calendarMode">Calendar mode</button>
+					<button id="clockmodebutton" type="button" class="primary tile tile-clock" onclick="syncTime(2)" data-i18n="clockMode">Clock mode</button>
+					<button id="randommodebutton" type="button" class="primary tile tile-random" onclick="syncTime(3)" data-i18n="randomMode" data-i18n-title="randomHint" title="Dice, a card and six numbers, new every hour">Random mode</button>
+				</div>
+				<div class="rows">
+					<div class="row">
+						<label for="guiLang" data-i18n="displayLang">Display language:</label>
+						<select id="guiLang" onchange="setGuiOptions()">
+							<option value="0">Tiếng Việt</option>
+							<option value="1">English</option>
+							<option value="2">中文</option>
+						</select>
+					</div>
+					<div class="row">
+						<label for="weekStart" data-i18n="weekStart">Week starts on:</label>
+						<select id="weekStart" onchange="setWeekStart()">
+							<option value="0" data-i18n="sunday">Sunday</option>
+							<option value="1" data-i18n="monday">Monday</option>
+						</select>
+					</div>
+					<label class="row"><span data-i18n="showLunar">Lunar calendar</span><input type="checkbox" id="guiLunar" checked onchange="setGuiOptions()"></label>
+					<label class="row"><span data-i18n="flip">Rotate 180°</span><input type="checkbox" id="guiFlip" onchange="setGuiOptions()"></label>
+				</div>
+				<div class="actions">
+					<button id="clearscreenbutton" type="button" class="secondary" onclick="clearScreen()" data-i18n="clearScreen">Clear screen</button>
+				</div>
+				<div class="rows debug">
+					<div class="row">
+						<input type="text" id="cmdTXT" value="" aria-label="Command">
+						<button id="sendcmdbutton" type="button" class="primary" onclick="sendcmd()" data-i18n="sendCommand">Send command</button>
+					</div>
+				</div>
+			</section>
+
+			<section class="card card-image">
+				<h2 data-i18n="imageTransfer">Send image</h2>
+				<div class="studio">
+					<div class="studio-options">
+						<input type="file" id="imageFile" accept=".png,.jpg,.bmp,.webp,.jpeg" onchange="updateImage()">
+						<div class="rows">
+							<div class="row debug">
+								<label for="canvasSize" data-i18n="canvasSize">Canvas size:</label>
+								<select id="canvasSize" onchange="updateCanvasSize()">
+							<option value="1.54_152_152">1.54 (152x152)</option>
+							<option value="1.54_200_200">1.54 (200x200)</option>
+							<option value="2.13_104_212">2.13 (104x212)</option>
+							<option value="2.13_122_250">2.13 (122x250)</option>
+							<option value="2.13_128_250">2.13 (128x250)</option>
+							<option value="2.66_152_296">2.66 (152x296)</option>
+							<option value="2.66_184_360">2.66 (184x360)</option>
+							<option value="2.9_168_384">2.9 (168x384)</option>
+							<option value="3.5_184_384">3.5 (184x384)</option>
+							<option value="3.5_360_600">3.5 (360x600)</option>
+							<option value="3.7_240_416">3.7 (240x416)</option>
+							<option value="3.7_280_480">3.7 (280x480)</option>
+							<option value="3.97_800_480">3.97 (800x480)</option>
+							<option value="3.98_768_552">3.98 (768x552)</option>
+							<option value="4.2_400_300" selected>4.2 (400x300)</option>
+							<option value="5.79_792_272">5.79 (792x272)</option>
+							<option value="5.83_600_448">5.83 (600x448)</option>
+							<option value="5.83_648_480">5.83 (648x480)</option>
+							<option value="7.5_640_384">7.5 (640x384)</option>
+							<option value="7.5_800_480">7.5 (800x480)</option>
+							<option value="7.5_880_528">7.5 (880x528)</option>
+							<option value="10.2_960_640">10.2 (960x640)</option>
+							<option value="10.85_1360_480">10.85 (1360x480)</option>
+							<option value="11.6_960_640">11.6 (960x640)</option>
+							<option value="4.0E6_600_400">4.0E6 (600x400)</option>
+							<option value="7.3E6_800_480">7.3E6 (800x480)</option>
+								</select>
+							</div>
+							<div class="row debug">
+								<label for="ditherMode" data-i18n="colorMode">Color mode:</label>
+								<select id="ditherMode" onchange="applyDither()">
+							<option value="blackWhiteColor" data-i18n="colorBW">2 colors (black/white)</option>
+							<option value="threeColor" data-i18n="color3">3 colors (black/white/red)</option>
+							<option value="fourColor" data-i18n="color4">4 colors (black/white/red/yellow)</option>
+							<option value="sixColor" data-i18n="color6">6 colors (black/white/red/yellow/blue/green)</option>
+								</select>
+							</div>
+							<div class="row">
+								<label for="ditherAlg" data-i18n="ditherAlg">Dithering:</label>
+								<select id="ditherAlg" onchange="applyDither()">
+							<option value="floydSteinberg">Floyd-Steinberg</option>
+							<option value="atkinson">Atkinson</option>
+							<option value="bayer">Bayer</option>
+							<option value="stucki">Stucki</option>
+							<option value="jarvis">Jarvis-Judice-Ninke</option>
+							<option value="none" data-i18n="ditherNone">None</option>
+								</select>
+							</div>
+							<div class="row range">
+								<label for="ditherStrength" data-i18n="ditherStrength">Strength:</label>
+								<input type="range" min="0" max="5" step="0.1" value="1.0" id="ditherStrength">
+								<label id="ditherStrengthValue" class="value">1.0</label>
+							</div>
+							<div class="row range">
+								<label for="ditherContrast" data-i18n="contrast">Contrast:</label>
+								<input type="range" min="0.5" max="2" step="0.1" value="1.2" id="ditherContrast">
+								<label id="ditherContrastValue" class="value">1.2</label>
+							</div>
+							<div class="row debug">
+								<label for="mtusize">MTU:</label>
+								<input type="number" id="mtusize" value="20" min="0" max="255">
+							</div>
+							<div class="row debug">
+								<label for="interleavedcount" data-i18n="ackInterval">Ack interval:</label>
+								<input type="number" id="interleavedcount" value="50" min="0" max="500">
+							</div>
+						</div>
+					</div>
+
+					<div class="canvas-container">
+						<div class="canvas-title"></div>
+						<div class="canvas-stage">
+							<canvas id="canvas" width="400" height="300"></canvas>
+						</div>
+						<div class="canvas-tools">
+							<div class="tool-buttons">
+								<button id="brush-mode" title="Brush" data-i18n-title="brush" class="tool-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+								<button id="eraser-mode" title="Eraser" data-i18n-title="eraser" class="tool-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 20H8.5l-4.3-4.3a2 2 0 0 1 0-2.8l8.5-8.5a2 2 0 0 1 2.8 0l5.1 5.1a2 2 0 0 1 0 2.8L13 20"/><path d="m8 9.5 7 7"/></svg></button>
+								<button id="text-mode" title="Add text" data-i18n-title="addText" class="tool-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V5h14v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg></button>
+								<button id="undo-btn" title="Undo (Ctrl+Z)" data-i18n-title="undo" class="tool-button hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+								<button id="redo-btn" title="Redo (Ctrl+Y)" data-i18n-title="redo" class="tool-button hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+							</div>
+						</div>
+						<div class="canvas-tools">
+							<div class="tool-group brush-tools">
+								<label for="brush-color" data-i18n="color">Color:</label>
+								<select id="brush-color">
+							<option value="#000000" data-i18n="black">Black</option>
+							<option value="#FF0000" data-i18n="red">Red</option>
+							<option value="#FFFF00" data-i18n="yellow">Yellow</option>
+							<option value="#00FF00" data-i18n="green">Green</option>
+							<option value="#0000FF" data-i18n="blue">Blue</option>
+							<option value="#FFFFFF" data-i18n="white">White</option>
+								</select>
+								<label for="brush-size" data-i18n="thickness">Size:</label>
+								<input type="number" id="brush-size" value="2" min="1" max="100">
+							</div>
+						</div>
+						<div class="canvas-tools">
+							<div class="tool-group text-tools">
+								<label for="font-family" data-i18n="font">Font:</label>
+								<select id="font-family">
 							<option value="Arial">Arial</option>
 							<option value="sans-serif">Sans-serif</option>
 							<option value="monospace">Monospace</option>
-							<option value="SimSun">宋体</option>
-							<option value="SimHei">黑体</option>
-							<option value="Microsoft Yahei">微软雅黑</option>
-							<option value="Microsoft JhengHei">微软正黑体</option>
-							<option value="KaiTi">楷体</option>
-							<option value="NSimSun">新宋体</option>
-							<option value="FangSong">仿宋</option>
-							<option value="YouYuan">幼圆</option>
-							<option value="LiSu">隶书</option>
-							<option value="STHeiti">华文黑体</option>
-							<option value="STXihei">华文细黑</option>
-							<option value="STKaiti">华文楷体</option>
-							<option value="STSong">华文宋体</option>
-							<option value="STFangsong">华文仿宋</option>
-							<option value="STZhongsong">华文中宋</option>
-							<option value="STHupo">华文琥珀</option>
-							<option value="STXinwei">华文新魏</option>
-							<option value="STLiti">华文隶书</option>
-							<option value="STXingkai">华文行楷</option>
-							<option value="FZShuTi">方正舒体</option>
-							<option value="FZYaoti">方正姚体</option>
-							<option value="PingFang SC">苹方</option>
-							<option value="Source Han Sans CN">思源黑体</option>
-							<option value="Source Han Serif SC">思源宋体</option>
-							<option value="WenQuanYi Micro Hei">文泉驿微米黑</option>
-							</optgroup>
-						</select>
-						<label for="font-size">大小:</label>
-						<input type="number" id="font-size" value="16" min="1" max="100">
+							<option value="SimSun">SimSun</option>
+							<option value="SimHei">SimHei</option>
+							<option value="Microsoft Yahei">Microsoft Yahei</option>
+							<option value="Microsoft JhengHei">Microsoft JhengHei</option>
+							<option value="KaiTi">KaiTi</option>
+							<option value="NSimSun">NSimSun</option>
+							<option value="FangSong">FangSong</option>
+							<option value="YouYuan">YouYuan</option>
+							<option value="LiSu">LiSu</option>
+							<option value="STHeiti">STHeiti</option>
+							<option value="STXihei">STXihei</option>
+							<option value="STKaiti">STKaiti</option>
+							<option value="STSong">STSong</option>
+							<option value="STFangsong">STFangsong</option>
+							<option value="STZhongsong">STZhongsong</option>
+							<option value="STHupo">STHupo</option>
+							<option value="STXinwei">STXinwei</option>
+							<option value="STLiti">STLiti</option>
+							<option value="STXingkai">STXingkai</option>
+							<option value="FZShuTi">FZShuTi</option>
+							<option value="FZYaoti">FZYaoti</option>
+							<option value="PingFang SC">PingFang SC</option>
+							<option value="Source Han Sans CN">Source Han Sans CN</option>
+							<option value="Source Han Serif SC">Source Han Serif SC</option>
+							<option value="WenQuanYi Micro Hei">WenQuanYi Micro Hei</option>
+								</select>
+								<label for="font-size" data-i18n="fontSize">Size:</label>
+								<input type="number" id="font-size" value="16" min="1" max="100">
+							</div>
+							<div class="tool-group text-tools">
+								<input type="text" id="text-input" placeholder="Enter text" data-i18n-placeholder="textPlaceholder">
+								<button id="text-bold" title="Bold" data-i18n-title="bold" class="glyph">B</button>
+								<button id="text-italic" title="Italic" data-i18n-title="italic" class="glyph">I</button>
+								<button id="add-text-btn" class="primary" data-i18n="addText">Add text</button>
+							</div>
+							<div class="tool-group crop-tools">
+								<button id="crop-zoom-in" title="Zoom in" data-i18n-title="zoomIn" class="secondary glyph">+</button>
+								<button id="crop-zoom-out" title="Zoom out" data-i18n-title="zoomOut" class="secondary glyph">&minus;</button>
+								<button id="crop-move-left" title="Move left" data-i18n-title="moveLeft" class="glyph">&larr;</button>
+								<button id="crop-move-up" title="Move up" data-i18n-title="moveUp" class="glyph">&uarr;</button>
+								<button id="crop-move-down" title="Move down" data-i18n-title="moveDown" class="glyph">&darr;</button>
+								<button id="crop-move-right" title="Move right" data-i18n-title="moveRight" class="glyph">&rarr;</button>
+								<button class="primary" onclick="applyDither()" data-i18n="done">Done</button>
+							</div>
+						</div>
 					</div>
-					<div class="flex-group text-tools">
-						<input type="text" id="text-input" placeholder="输入文字" style="width:150px">
-						<button id="text-bold" title="粗体">B</button>
-						<button id="text-italic" title="斜体">I</button>
-						<button id="add-text-btn" class="primary">添加文字</button>
-					</div>
-					<div class="flex-group crop-tools">
-						<button id="crop-zoom-in" title="放大" class="secondary">+</button>
-						<button id="crop-zoom-out" title="缩小" class="secondary">-</button>
-						<button id="crop-move-left" title="左移">⇦</button>
-						<button id="crop-move-up" title="上移">⇧</button>
-						<button id="crop-move-down" title="下移">⇩</button>
-						<button id="crop-move-right" title="右移">⇨</button>
-						<button class="primary" onclick="applyDither()">完成</button>
+
+					<div class="studio-send">
+						<div class="status-bar"><b data-i18n="status">Status:</b><span id="status"></span></div>
+						<div class="actions">
+							<button id="sendimgbutton" type="button" class="primary" onclick="sendimg()" data-i18n="sendImage">Send image</button>
+							<button type="button" class="secondary" onclick="clearCanvas()" data-i18n="clearCanvas">Clear canvas</button>
+							<button type="button" class="secondary debug" onclick="rotateCanvas()" data-i18n="rotateCanvas">Rotate canvas</button>
+							<button type="button" class="secondary debug" onclick="downloadDataArray()" data-i18n="downloadArray">Download array</button>
+						</div>
 					</div>
 				</div>
-			</div>
-		</fieldset>
-		<div class="footer">
-			<span class="copy">&copy; 2025 tsl0922.</span>
-			<span class="links">
-				<a href="https://github.com/tsl0922/EPD-nRF5">Github</a>
-				<a href="https://qm.qq.com/q/SckzhfDxuu" onclick="return confirm('本群是此开源固件作者的技术交流群\n如果你购买了成品，请找卖家提供售后！')">交流群</a>
-				<a href="?debug=true" id="debug-toggle">开发模式</a>
-			</span>
+			</section>
+
+			<section class="card card-firmware">
+				<h2 data-i18n="firmwareTitle">Firmware</h2>
+				<p class="card-hint"><span data-i18n="firmwareHint">Pick the build for the language shown on the tag. The .zip file updates over Bluetooth (nRF Connect); the .hex file is for a first flash over SWD.</span> <a href="https://github.com/ptrinh/nRF5-ePaper#2-update--flash-the-firmware" data-i18n="firmwareHelp">How to flash</a></p>
+				<div class="rows">
+					<div class="row fw-row">
+						<span class="fw-name"><b>Latin</b> <span data-i18n="fwLatin">English · Tiếng Việt</span></span>
+						<span class="fw-links">
+							<a class="button" data-fw="epd-2.13-vi-ota.zip" href="https://github.com/ptrinh/nRF5-ePaper/releases">Bluetooth (.zip)</a>
+							<a class="button" data-fw="epd-2.13-vi-full.hex" href="https://github.com/ptrinh/nRF5-ePaper/releases">SWD (.hex)</a>
+						</span>
+					</div>
+					<div class="row fw-row">
+						<span class="fw-name"><b>中文</b> <span data-i18n="fwChinese">Chinese only</span></span>
+						<span class="fw-links">
+							<a class="button" data-fw="epd-2.13-zh-ota.zip" href="https://github.com/ptrinh/nRF5-ePaper/releases">Bluetooth (.zip)</a>
+							<a class="button" data-fw="epd-2.13-zh-full.hex" href="https://github.com/ptrinh/nRF5-ePaper/releases">SWD (.hex)</a>
+						</span>
+					</div>
+				</div>
+				<p class="card-hint" id="fw-version"></p>
+			</section>
 		</div>
-	</div>
+
+		<footer class="footer">
+			<span class="copy">&copy; 2026 ptrinh. Based on EPD-nRF5 &copy; 2025 tsl0922.</span>
+			<span class="links">
+				<a href="https://github.com/ptrinh/nRF5-ePaper">GitHub</a>
+				<a href="https://github.com/ptrinh/nRF5-ePaper/releases" data-i18n="firmware">Firmware</a>
+				<a href="https://github.com/tsl0922/EPD-nRF5">Upstream</a>
+				<a href="?debug=true" id="debug-toggle" data-i18n="devMode">Developer mode</a>
+			</span>
+		</footer>
+	</main>
+	<script type="text/javascript" src="js/i18n.js"></script>
 	<script type="text/javascript" src="js/dithering.js"></script>
 	<script type="text/javascript" src="js/rle.js"></script>
 	<script type="text/javascript" src="js/paint.js"></script>
 	<script type="text/javascript" src="js/crop.js"></script>
 	<script type="text/javascript" src="js/main.js"></script>
-	<script>
-		var _hmt = _hmt || [];
-		(function () {
-			var hm = document.createElement("script");
-			hm.src = "https://hm.baidu.com/hm.js?c5949ebea1f35f725f7b05fcce462b61";
-			var s = document.getElementsByTagName("script")[0];
-			s.parentNode.insertBefore(hm, s);
-		})();
-	</script>
 </body>
 
 </html>

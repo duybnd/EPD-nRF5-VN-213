@@ -116,7 +116,7 @@ class PaintManager {
       if (this.currentTool === 'brush') {
         this.setActiveTool(null, '');
       } else {
-        this.setActiveTool('brush', '画笔模式');
+        this.setActiveTool('brush', t('brushMode'));
         this.brushColor = document.getElementById('brush-color').value;
       }
     });
@@ -125,7 +125,7 @@ class PaintManager {
       if (this.currentTool === 'eraser') {
         this.setActiveTool(null, '');
       } else {
-        this.setActiveTool('eraser', '橡皮擦');
+        this.setActiveTool('eraser', t('eraser'));
         this.brushColor = "#FFFFFF";
       }
     });
@@ -134,7 +134,7 @@ class PaintManager {
       if (this.currentTool === 'text') {
         this.setActiveTool(null, '');
       } else {
-        this.setActiveTool('text', '插入文字');
+        this.setActiveTool('text', t('textMode'));
         this.brushColor = document.getElementById('brush-color').value;
       }
     });
@@ -207,9 +207,9 @@ class PaintManager {
     setCanvasTitle(title);
     this.currentTool = tool;
 
-    this.canvas.parentNode.classList.toggle('brush-mode', this.currentTool === 'brush');
-    this.canvas.parentNode.classList.toggle('eraser-mode', this.currentTool === 'eraser');
-    this.canvas.parentNode.classList.toggle('text-mode', this.currentTool === 'text');
+    this.canvas.closest('.canvas-container').classList.toggle('brush-mode', this.currentTool === 'brush');
+    this.canvas.closest('.canvas-container').classList.toggle('eraser-mode', this.currentTool === 'eraser');
+    this.canvas.closest('.canvas-container').classList.toggle('text-mode', this.currentTool === 'text');
 
     document.getElementById('brush-mode').classList.toggle('active', this.currentTool === 'brush');
     document.getElementById('eraser-mode').classList.toggle('active', this.currentTool === 'eraser');
@@ -430,6 +430,9 @@ class PaintManager {
   }
 
   onTouchStart(e) {
+    // No tool selected: leave the touch alone so the page (and a canvas wider
+    // than the screen) can still be scrolled with a finger on the canvas.
+    if (!this.currentTool) return;
     e.preventDefault();
     const touch = e.touches[0];
 
@@ -452,6 +455,7 @@ class PaintManager {
   }
 
   onTouchMove(e) {
+    if (!this.currentTool) return;
     e.preventDefault();
     const touch = e.touches[0];
     const mouseEvent = new MouseEvent('mousemove', {
@@ -462,6 +466,7 @@ class PaintManager {
   }
 
   onTouchEnd(e) {
+    if (!this.currentTool) return;
     e.preventDefault();
     this.endPaint();
   }
@@ -524,14 +529,14 @@ class PaintManager {
   startTextPlacement() {
     const text = document.getElementById('text-input').value.trim();
     if (!text) {
-      alert('请输入文字内容');
+      alert(t('enterText'));
       return;
     }
 
     this.isTextPlacementMode = true;
 
     // Add visual feedback
-    setCanvasTitle('点击画布放置文字');
+    setCanvasTitle(t('clickToPlace'));
     this.canvas.classList.add('text-placement-mode');
   }
 
@@ -591,7 +596,7 @@ class PaintManager {
     document.getElementById('text-input').value = '';
     this.isTextPlacementMode = false;
     this.canvas.classList.remove('text-placement-mode');
-    setCanvasTitle('拖动新添加文字可调整位置');
+    setCanvasTitle(t('dragToMove'));
   }
 
   redrawTextElements() {
