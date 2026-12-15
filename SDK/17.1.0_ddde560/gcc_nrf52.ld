@@ -5,7 +5,8 @@ GROUP(-lgcc -lc -lnosys)
 
 MEMORY
 {
-  FLASH (rx) : ORIGIN = 0x19000, LENGTH = 0x17000
+  /* up to the application data (FDS) pages at 0x27000, below the bootloader at 0x29000 */
+  FLASH (rx) : ORIGIN = 0x19000, LENGTH = 0xe000
   RAM (rwx) :  ORIGIN = 0x200022d8, LENGTH = 0x3d28
 }
 

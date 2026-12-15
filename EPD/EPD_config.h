@@ -17,6 +17,10 @@ typedef struct {
     uint8_t en_pin;
     uint8_t display_mode;
     uint8_t week_start;
+    uint8_t reserved;   // used by other firmware builds, kept so stored configs stay aligned
+    uint8_t gui_lang;   // gui_lang_t; unknown values (0xFF when unset) mean Vietnamese
+    uint8_t gui_lunar;  // 0: hide lunar calendar info, anything else: show it
+    uint8_t gui_flip;   // 1: rotate the small-panel layouts by 180 degrees
 } epd_config_t;
 
 #define EPD_CONFIG_SIZE (sizeof(epd_config_t) / sizeof(uint8_t))

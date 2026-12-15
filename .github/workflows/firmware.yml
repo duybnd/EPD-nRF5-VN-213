@@ -1,0 +1,90 @@
+name: Firmware
+
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "EPD/**"
+      - "GUI/**"
+      - "SDK/**"
+      - "main.*"
+      - "Makefile.nRF52"
+      - ".github/workflows/firmware.yml"
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FW_VERSION: "0x30" # keep in sync with APP_VERSION in EPD/EPD_service.h
+
+jobs:
+  nrf52:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # vi: Vietnamese + English, zh: Chinese + English (Makefile.nRF52 VARIANT)
+        variant: [vi, zh]
+    env:
+      OUT: _build/epd-2.9-${{ matrix.variant }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install ARM GCC
+        uses: carlosperate/arm-none-eabi-gcc-action@v1
+        id: gcc
+        with:
+          release: "9-2020-q2"
+      - name: Build
+        run: |
+          make -f Makefile.nRF52 VARIANT=${{ matrix.variant }} GNU_INSTALL_ROOT="${{ steps.gcc.outputs.path }}/" GNU_VERSION=9.3.1
+          arm-none-eabi-size _build/nrf52811_xxaa.out
+          echo "== largest symbols"; arm-none-eabi-nm --size-sort -S -r _build/nrf52811_xxaa.out | head -40
+          cp _build/nrf52811_xxaa.hex "$OUT.hex"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+      - name: Package OTA update
+        run: |
+          # nrfutil 6.1.7 needs an old Python, which the runner image no longer ships
+          nrfutil() { uv tool run --python 3.9 --from nrfutil==6.1.7 nrfutil "$@"; }
+          # sd-req: S112 7.2.0 (0x103) or 7.3.0 (0x126)
+          nrfutil pkg generate --application _build/nrf52811_xxaa.hex --key-file tools/priv.pem \
+            --hw-version 52 --sd-req 0x103,0x126 --application-version "$FW_VERSION" "$OUT-ota.zip"
+      - name: Build the full image for a first flash over SWD
+        run: |
+          # bootloader settings + SoftDevice + bootloader + application in one file (see tools/make-ota-nrf52.bat)
+          nrfutil() { uv tool run --python 3.9 --from nrfutil==6.1.7 nrfutil "$@"; }
+          SD=SDK/17.1.0_ddde560/components/softdevice/s112/hex/s112_nrf52_7.3.0_softdevice.hex
+          nrfutil settings generate --family NRF52810 --application _build/nrf52811_xxaa.hex --softdevice "$SD" \
+            --application-version "$FW_VERSION" --bootloader-version 1 --bl-settings-version 1 \
+            --key-file tools/priv.pem --no-backup _build/settings.hex
+          # merge, refusing any overlap; the start addresses of the inputs differ and are dropped
+          uv run --python 3.12 --with intelhex python - "$OUT-full.hex" "$SD" tools/bootloader/bl_nrf52811_xxaa_s112.hex \
+            _build/nrf52811_xxaa.hex _build/settings.hex <<'PY'
+          import sys
+          from intelhex import IntelHex
+          out = IntelHex()
+          for path in sys.argv[2:]:
+              part = IntelHex(path)
+              part.start_addr = None
+              out.merge(part, overlap="error")
+              print(f"{path}: {part.minaddr():#07x}-{part.maxaddr():#07x}")
+          out.write_hex_file(sys.argv[1])
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: epd-2.9-${{ matrix.variant }}
+          path: |
+            ${{ env.OUT }}.hex
+            ${{ env.OUT }}-ota.zip
+            ${{ env.OUT }}-full.hex
+      - name: Attach the files to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" --clobber \
+            "$OUT-ota.zip" "$OUT-full.hex" "$OUT.hex"

@@ -90,6 +90,44 @@ void SSD16xx_WriteImage(epd_model_t* epd, uint8_t* black, uint8_t* color, uint16
     }
 }
 
+// Write one bit plane to a single RAM, used for partial refresh.
+static void SSD16xx_WritePlane(epd_model_t* epd, uint8_t ram, uint8_t* black, uint16_t x, uint16_t y, uint16_t w,
+                               uint16_t h) {
+    uint16_t wb = (w + 7) / 8;  // width bytes, bitmaps are padded
+    x -= x % 8;                 // byte boundary
+    w = wb * 8;                 // byte boundary
+    if (x + w > epd->width || y + h > epd->height) return;
+
+    SSD16xx_SetWindow(epd, x, y, w, h);
+    EPD_WriteCmd(ram);
+    for (uint16_t i = 0; i < h; i++) {
+        for (uint16_t j = 0; j < wb; j++) EPD_WriteByte(black ? black[j + i * wb] : 0xFF);
+    }
+}
+
+static void SSD16xx_WritePrev(epd_model_t* epd, uint8_t* black, uint8_t* color, uint16_t x, uint16_t y, uint16_t w,
+                              uint16_t h) {
+    SSD16xx_WritePlane(epd, SSD16xx_WRITE_RAM2, black, x, y, w, h);
+}
+
+static void SSD16xx_WriteNext(epd_model_t* epd, uint8_t* black, uint8_t* color, uint16_t x, uint16_t y, uint16_t w,
+                              uint16_t h) {
+    SSD16xx_WritePlane(epd, SSD16xx_WRITE_RAM1, black, x, y, w, h);
+}
+
+// Display mode 2: RAM2 holds the previous frame and only pixels that changed are driven,
+// so red pixels (white in both frames) are left alone.
+static void SSD16xx_RefreshPartial(epd_model_t* epd) {
+    EPD_Write(SSD16xx_BORDER_CTRL, 0x80);
+    EPD_Write(SSD16xx_DISP_CTRL1, 0x00, 0x00);
+
+    EPD_DEBUG("partial refresh begin");
+    SSD16xx_Update(0xFF);
+    SSD16xx_WaitBusy(UINT16_MAX);
+    EPD_DEBUG("partial refresh end");
+    SSD16xx_SetWindow(epd, 0, 0, epd->width, epd->height);
+}
+
 void SSD16xx_WriteRam(epd_model_t* epd, bool begin, bool black, uint8_t* data, uint8_t len) {
     if (begin && black) SSD16xx_SetWindow(epd, 0, 0, epd->width, epd->height);
     if (begin) {
@@ -116,6 +154,26 @@ static const epd_driver_t epd_drv_ssd16xx = {
     .read_temp = SSD16xx_ReadTemp,
     .read_busy = SSD16xx_ReadBusy,
 };
+
+// Same driver with partial refresh, for panels whose controller has a display mode 2 waveform.
+static const epd_driver_t epd_drv_ssd16xx_partial = {
+    .init = SSD16xx_Init,
+    .clear = SSD16xx_Clear,
+    .write_image = SSD16xx_WriteImage,
+    .write_ram = SSD16xx_WriteRam,
+    .refresh = SSD16xx_Refresh,
+    .write_prev = SSD16xx_WritePrev,
+    .write_next = SSD16xx_WriteNext,
+    .refresh_partial = SSD16xx_RefreshPartial,
+    .sleep = SSD16xx_Sleep,
+    .read_temp = SSD16xx_ReadTemp,
+    .read_busy = SSD16xx_ReadBusy,
+};
+
+// SSD1680 128x296 (2.9") Black/White
+const epd_model_t epd_ssd1680_290_bw = {SSD1680_290_BW, COLOR_BW, &epd_drv_ssd16xx_partial, DRV_IC_SSD1680, 128, 296};
+// SSD1680 128x296 (2.9") Black/White/Red
+const epd_model_t epd_ssd1680_290_bwr = {SSD1680_290_BWR, COLOR_BWR, &epd_drv_ssd16xx_partial, DRV_IC_SSD1680, 128, 296};
 
 // SSD1619 400x300 Black/White/Red
 const epd_model_t epd_ssd1619_420_bwr = {SSD1619_420_BWR, COLOR_BWR, &epd_drv_ssd16xx, DRV_IC_SSD1619, 400, 300};

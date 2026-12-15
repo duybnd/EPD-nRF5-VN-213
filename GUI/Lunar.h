@@ -34,6 +34,8 @@ extern const char Lunar_StemStrig[10][4];
 extern const char Lunar_BranchStrig[12][4];
 extern const char JieQiStr[24][7];
 
+// Select the calendar used by LUNAR_SolarToLunar: 0 Chinese (UTC+8), 1 Vietnamese (UTC+7)
+void LUNAR_SetCalendar(uint8_t vietnamese);
 void LUNAR_SolarToLunar(struct Lunar_Date* lunar, uint16_t solar_year, uint8_t solar_month, uint8_t solar_date);
 uint8_t LUNAR_GetZodiac(const struct Lunar_Date* lunar);
 uint8_t LUNAR_GetStem(const struct Lunar_Date* lunar);
