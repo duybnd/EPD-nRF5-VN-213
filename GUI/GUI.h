@@ -8,8 +8,9 @@
 typedef enum {
     MODE_PICTURE = 0,
     MODE_CALENDAR = 1,
-    MODE_CLOCK = 2,
-    MODE_RANDOM = 3,  // dice, a playing card and six numbers (128x250 panels)
+    MODE_CLOCK = 2,       // clock face, 24-hour
+    MODE_RANDOM = 3,      // dice, a playing card and six numbers (128x250 panels)
+    MODE_CLOCK_12H = 4,   // clock face, 12-hour with AM/PM (copy of MODE_CLOCK)
 } display_mode_t;
 
 typedef enum {

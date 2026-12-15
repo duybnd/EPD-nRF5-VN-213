@@ -135,7 +135,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
             return 0;
 
         case WM_TIMER:
-            if (g_display_mode == MODE_CLOCK) {
+            if (g_display_mode == MODE_CLOCK || g_display_mode == MODE_CLOCK_12H) {
                 g_display_time = time(NULL) + 8 * 3600;
                 if (g_display_time % 60 == 0) {
                     InvalidateRect(hwnd, NULL, FALSE);
@@ -176,7 +176,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
             DeleteObject(borderPen);
 
             // Display current mode at the top of the bitmap
-            const wchar_t* modeText = (g_display_mode == MODE_CLOCK) ? L"Clock Mode" : L"Calendar Mode";
+            const wchar_t* modeText = (g_display_mode == MODE_CLOCK)    ? L"Clock Mode (24h)"
+                                      : (g_display_mode == MODE_CLOCK_12H) ? L"Clock Mode (12h)"
+                                                                           : L"Calendar Mode";
             int modeTextY = drawY - 20;  // Above the bitmap
             SetTextColor(hdc, RGB(50, 50, 50));
             SetBkMode(hdc, TRANSPARENT);
@@ -194,7 +196,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
             TextOutW(hdc, modeCenteredX, modeTextY, modeText, wcslen(modeText));
 
             // Draw help text below the bitmap
-            const wchar_t helpText[] = L"Space - Toggle Mode | R - Toggle Color | W - Week Start | Arrow Keys - Adjust Date/Month";
+            const wchar_t helpText[] = L"Space - Calendar | Shift - Next Clock Face | R - Toggle Color | W - Week Start | Arrow Keys - Adjust Date/Month";
             int helpTextY = drawY + BITMAP_HEIGHT * scale + 5;
             SetTextColor(hdc, RGB(80, 80, 80));
 
@@ -240,10 +242,17 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
         }
 
         case WM_KEYDOWN:
-            // Toggle display mode with spacebar
+            // Spacebar: switch to calendar mode
             if (wParam == VK_SPACE) {
+                g_display_mode = MODE_CALENDAR;
+
+                InvalidateRect(hwnd, NULL, TRUE);
+            }
+            // Shift: advance to the next clock face, like pressing the web page's "Clock mode" button again
+            // (24-hour -> 12-hour -> 24-hour ...; from a non-clock face it starts at the 24-hour clock)
+            else if (wParam == VK_SHIFT || wParam == VK_LSHIFT || wParam == VK_RSHIFT) {
                 if (g_display_mode == MODE_CLOCK)
-                    g_display_mode = MODE_CALENDAR;
+                    g_display_mode = MODE_CLOCK_12H;
                 else
                     g_display_mode = MODE_CLOCK;
 

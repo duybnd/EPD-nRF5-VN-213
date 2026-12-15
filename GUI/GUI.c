@@ -343,8 +343,15 @@ static void Draw7Number(Adafruit_GFX *gfx, int16_t n, uint16_t xLoc, uint16_t yL
 }
 // clang-format on
 
-static void DrawTime(Adafruit_GFX* gfx, tm_t* tm, int16_t x, int16_t y, uint16_t cS, uint16_t nD) {
-    Draw7Number(gfx, tm->tm_hour, x, y, cS, GFX_BLACK, GFX_WHITE, nD);
+// Hour shown on the clock: 0-23 for 24-hour, 1-12 for 12-hour.
+static uint8_t ClockHour(tm_t* tm, bool twelve) {
+    if (!twelve) return tm->tm_hour;
+    uint8_t hour = tm->tm_hour % 12;
+    return hour ? hour : 12;
+}
+
+static void DrawTime(Adafruit_GFX* gfx, tm_t* tm, int16_t x, int16_t y, uint16_t cS, uint16_t nD, bool twelve) {
+    Draw7Number(gfx, ClockHour(tm, twelve), x, y, cS, GFX_BLACK, GFX_WHITE, nD);
     x += (nD * (11 * cS + 2) - 2 * cS) + 2 * cS;
     GFX_fillRect(gfx, x, y + 4.5 * cS + 1, 2 * cS, 2 * cS, GFX_BLACK);
     GFX_fillRect(gfx, x, y + 13.5 * cS + 3, 2 * cS, 2 * cS, GFX_BLACK);
@@ -352,7 +359,7 @@ static void DrawTime(Adafruit_GFX* gfx, tm_t* tm, int16_t x, int16_t y, uint16_t
     Draw7Number(gfx, tm->tm_min, x, y, cS, GFX_BLACK, GFX_WHITE, nD);
 }
 
-static void DrawClock(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
+static void DrawClockH(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data, bool twelve) {
     uint8_t padding = large_layout(data) ? 100 : 40;
     GFX_setCursor(gfx, padding, 36);
     GFX_printf_styled(gfx, GFX_RED, GFX_WHITE, u8g2_font_helvB18_tn, "%d", tm->tm_year + YEAR0);
@@ -385,9 +392,15 @@ static void DrawClock(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui
     uint16_t nD = 2;
     uint16_t time_width = 2 * (nD * (11 * cS + 2) - 2 * cS) + 4 * cS;
     uint16_t time_height = 20 * cS + 4;
-    int16_t time_x = (data->width - time_width) / 2;
+    int16_t time_layout_w = twelve ? time_width + time_height / 2 : time_width;  // room for the AM/PM label
+    int16_t time_x = (data->width - time_layout_w) / 2;
     int16_t time_y = (68 + (data->height - 68)) / 2 - time_height / 2;
-    DrawTime(gfx, tm, time_x, time_y, cS, nD);
+    DrawTime(gfx, tm, time_x, time_y, cS, nD, twelve);
+    if (twelve) {
+        // AM/PM label to the right of the minutes, sitting on the baseline of the digits
+        GFX_setCursor(gfx, time_x + time_width + 2 * cS, time_y + time_height);
+        GFX_printf_styled(gfx, GFX_RED, GFX_WHITE, u8g2_font_helvB18_tn, "%s", tm->tm_hour >= 12 ? "PM" : "AM");
+    }
 
     GFX_drawFastHLine(gfx, padding - 10, data->height - 68, data->width - 2 * (padding - 10), GFX_BLACK);
 
@@ -419,6 +432,14 @@ static void DrawClock(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui
         GFX_setCursor(gfx, data->width - GFX_getUTF8Width(gfx, buf) - padding, data->height - 68 + 30 + 20);
         GFX_printf(gfx, buf);
     }
+}
+
+static void DrawClock(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
+    DrawClockH(gfx, tm, Lunar, data, false);  // 24-hour
+}
+
+static void DrawClock12H(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
+    DrawClockH(gfx, tm, Lunar, data, true);  // 12-hour with AM/PM
 }
 
 /* ---------------------------------------------------------------------------
@@ -820,16 +841,18 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
 }
 
 // Clock, portrait 128x250: hour over minute, weekday and date below.
-static void S_DrawClock(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data) {
+static void S_DrawClockH(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data, bool twelve) {
     const int16_t cx = data->width / 2;
     char buf[24];
 
     snprintf(buf, sizeof(buf), "%d.%dV", data->voltage / 1000, (data->voltage % 1000) / 100);
     S_TextRight(gfx, data->width - 5, 16, font_ui_r13, GFX_BLACK, buf);
 
-    snprintf(buf, sizeof(buf), "%02d", tm->tm_hour);
+    snprintf(buf, sizeof(buf), "%02d", ClockHour(tm, twelve));
     S_TextCentered(gfx, cx, 100, font_ui_digits, GFX_RED, buf);
-    GFX_drawFastHLine(gfx, cx - 28, 112, 56, GFX_RED);
+    if (twelve)  // AM/PM label under the hour; the divider moves down to stay clear of it
+        S_TextCentered(gfx, cx, 112, font_ui_b20, GFX_RED, tm->tm_hour >= 12 ? "PM" : "AM");
+    GFX_drawFastHLine(gfx, cx - 28, twelve ? 140 : 112, 56, GFX_RED);
     snprintf(buf, sizeof(buf), "%02d", tm->tm_min);
     S_TextCentered(gfx, cx, 194, font_ui_digits, GFX_BLACK, buf);
 
@@ -837,6 +860,14 @@ static void S_DrawClock(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data) {
                    S_Weekday[data->lang][tm->tm_wday]);
     snprintf(buf, sizeof(buf), "%02d/%02d/%d", tm->tm_mday, tm->tm_mon + 1, tm->tm_year + YEAR0);
     S_TextCentered(gfx, cx, 245, font_ui_b20, GFX_BLACK, buf);
+}
+
+static void S_DrawClock(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data) {
+    S_DrawClockH(gfx, tm, data, false);  // 24-hour
+}
+
+static void S_DrawClock12H(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data) {
+    S_DrawClockH(gfx, tm, data, true);  // 12-hour with AM/PM
 }
 
 #ifndef GUI_NO_RANDOM
@@ -988,11 +1019,14 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
                 S_DrawCalendar(&gfx, &tm, &Lunar, data);
             else if (data->mode == MODE_CLOCK)
                 S_DrawClock(&gfx, &tm, data);
+            else if (data->mode == MODE_CLOCK_12H)
+                S_DrawClock12H(&gfx, &tm, data);
 #ifndef GUI_NO_RANDOM
             else if (data->mode == MODE_RANDOM)
                 S_DrawRandom(&gfx, data);
 #endif
-            if ((data->mode == MODE_CALENDAR || data->mode == MODE_CLOCK) && tm.tm_year + YEAR0 == 2025 && tm.tm_mon + 1 == 1)
+            if ((data->mode == MODE_CALENDAR || data->mode == MODE_CLOCK || data->mode == MODE_CLOCK_12H) &&
+                tm.tm_year + YEAR0 == 2025 && tm.tm_mon + 1 == 1)
                 S_DrawTimeSyncTip(&gfx);
             continue;
         }
@@ -1004,10 +1038,13 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
             case MODE_CLOCK:
                 DrawClock(&gfx, &tm, &Lunar, data);
                 break;
+            case MODE_CLOCK_12H:
+                DrawClock12H(&gfx, &tm, &Lunar, data);
+                break;
             default:
                 break;
         }
-        if ((data->mode == MODE_CALENDAR || data->mode == MODE_CLOCK) &&
+        if ((data->mode == MODE_CALENDAR || data->mode == MODE_CLOCK || data->mode == MODE_CLOCK_12H) &&
             (tm.tm_year + YEAR0 == 2025 && tm.tm_mon + 1 == 1)) {
             DrawTimeSyncTip(&gfx, data);
         }

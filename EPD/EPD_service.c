@@ -150,7 +150,8 @@ static void epd_gui_update(void* p_event_data, uint16_t event_size) {
     // again instead of being kept in RAM; it has to match what is on screen, so the voltage shown
     // is frozen until the next full refresh.
     static uint16_t shown_voltage = 0;
-    bool partial = !event->full && data.mode == MODE_CLOCK && epd->drv->refresh_partial != NULL &&
+    bool partial = !event->full && (data.mode == MODE_CLOCK || data.mode == MODE_CLOCK_12H) &&
+                   epd->drv->refresh_partial != NULL &&
                    shown_voltage != 0 && data.timestamp % 3600 != 0;
     if (partial) {
         data.voltage = shown_voltage;
@@ -309,7 +310,29 @@ static void epd_service_on_write(ble_epd_t* p_epd, uint8_t* p_data, uint16_t len
             uint32_t timestamp = (p_data[1] << 24) | (p_data[2] << 16) | (p_data[3] << 8) | p_data[4];
             timestamp += (length > 5 ? (int8_t)p_data[5] : 8) * 60 * 60;  // timezone
             set_timestamp(timestamp);
-            epd_update_display_mode(p_epd, length > 6 ? (display_mode_t)p_data[6] : MODE_CALENDAR);
+            if (length > 6) {
+                // Mode byte: 0x40 is the explicit-selection flag. With it the face is set
+                // directly (mode|0x40). Without it, clock mode (0x02) advances to the next
+                // clock face: 24-hour -> 12-hour -> 24-hour ...; every other mode is set as sent.
+                uint8_t mode_byte = p_data[6];
+                display_mode_t mode = (display_mode_t)(mode_byte & 0x3F);
+                if (!(mode_byte & 0x40) && mode == MODE_CLOCK) {
+                    switch ((display_mode_t)p_epd->config.display_mode) {
+                        case MODE_CLOCK_12H:
+                            mode = MODE_CLOCK;
+                            break;
+                        case MODE_CLOCK:
+                            mode = MODE_CLOCK_12H;
+                            break;
+                        default:  // not on a clock face: start at the 24-hour clock
+                            mode = MODE_CLOCK;
+                            break;
+                    }
+                }
+                epd_update_display_mode(p_epd, mode);
+            } else {
+                epd_update_display_mode(p_epd, MODE_CALENDAR);
+            }
             ble_epd_on_timer(p_epd, timestamp, true);
         } break;
 
@@ -550,9 +573,10 @@ uint32_t ble_epd_string_send(ble_epd_t* p_epd, uint8_t* p_string, uint16_t lengt
 }
 
 void ble_epd_on_timer(ble_epd_t* p_epd, uint32_t timestamp, bool force_update) {
-    // Update calendar on 00:00:00, clock on every minute, random mode every hour
+    // Update calendar on 00:00:00, clocks on every minute, random mode every hour
     if (force_update || (p_epd->config.display_mode == MODE_CALENDAR && timestamp % 86400 == 0) ||
-        (p_epd->config.display_mode == MODE_CLOCK && timestamp % 60 == 0) ||
+        ((p_epd->config.display_mode == MODE_CLOCK || p_epd->config.display_mode == MODE_CLOCK_12H) &&
+         timestamp % 60 == 0) ||
         (p_epd->config.display_mode == MODE_RANDOM && timestamp % 3600 == 0)) {
         epd_gui_update_event_t event = {p_epd, timestamp, force_update};
         app_sched_event_put(&event, sizeof(epd_gui_update_event_t), epd_gui_update);

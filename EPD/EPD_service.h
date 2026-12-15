@@ -44,7 +44,7 @@ void ble_epd_evt_handler(ble_evt_t const* p_ble_evt, void* p_context);
 
 // Shown as major.minor by the web tool. Keep in sync with FW_VERSION in .github/workflows/firmware.yml:
 // the bootloader refuses OTA packages older than the installed application.
-#define APP_VERSION 0x30
+#define APP_VERSION 0x31
 
 #define BLE_UUID_EPD_SVC_BASE \
     {{0XEC, 0X5A, 0X67, 0X1C, 0XC1, 0XB6, 0X46, 0XFB, 0X8D, 0X91, 0X28, 0XD8, 0X22, 0X36, 0X75, 0X62}}
