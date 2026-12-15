@@ -29,7 +29,7 @@ jobs:
         # vi: Vietnamese + English, zh: Chinese + English (Makefile.nRF52 VARIANT)
         variant: [vi, zh]
     env:
-      OUT: _build/epd-2.9-${{ matrix.variant }}
+      OUT: _build/epd-2.13-${{ matrix.variant }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -76,7 +76,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v7
         with:
-          name: epd-2.9-${{ matrix.variant }}
+          name: epd-2.13-${{ matrix.variant }}
           path: |
             ${{ env.OUT }}.hex
             ${{ env.OUT }}-ota.zip

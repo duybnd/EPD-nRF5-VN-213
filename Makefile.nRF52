@@ -134,7 +134,7 @@ OPT = -Os -g3
 # C flags common to all targets
 CFLAGS += $(OPT)
 # The application has 56 KB (0x19000-0x27000) and the full firmware (all panels, three languages)
-# does not fit when built with GCC. Builds for the 2.9" tags:
+# does not fit when built with GCC. Builds for the 2.13" tags:
 #   VARIANT=vi    Vietnamese + English (default)
 #   VARIANT=zh    Chinese only
 #   VARIANT=full  every panel and language (larger chips only)

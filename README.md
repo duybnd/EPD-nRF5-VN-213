@@ -6,8 +6,8 @@ Firmware and a web control page that turn an nRF51/nRF52 e-paper price tag into 
 
 This is a fork of [tsl0922/EPD-nRF5](https://github.com/tsl0922/EPD-nRF5). It adds:
 
-- 2.9" (296×128) three-colour tags such as the Alibaba Cloud `AESL0290C` (nRF52810)
-- calendar and clock layouts in **Vietnamese, English or Chinese**: two builds for the 2.9" tags, **Latin** `vi` (Vietnamese + English) and `zh` (Chinese only), since all three do not fit in flash; both have the Random mode
+- 2.13" (250×128) three-colour tags such as the Alibaba Cloud `AESL0290C` (nRF52810)
+- calendar and clock layouts in **Vietnamese, English or Chinese**: two builds for the 2.13" tags, **Latin** `vi` (Vietnamese + English) and `zh` (Chinese only), since all three do not fit in flash; both have the Random mode
 - holidays of Vietnam, the United States or China (following the language) and a "next holiday" line
 - Vietnamese lunar calendar (UTC+7); lunar info can be turned off
 - week starting on Sunday or Monday, 180° rotation
@@ -15,7 +15,7 @@ This is a fork of [tsl0922/EPD-nRF5](https://github.com/tsl0922/EPD-nRF5). It ad
 - a redesigned control page in English, Vietnamese and Chinese
 
 > [!WARNING]
-> The firmware builds in CI, but the 2.9" support has **not been tested on a real tag yet**. Flashing replaces the firmware that is on the tag and there is no way back without a debug probe (SWD).
+> The firmware builds in CI, but the 2.13" support has **not been tested on a real tag yet**. Flashing replaces the firmware that is on the tag and there is no way back without a debug probe (SWD).
 
 | Front | Back |
 | --- | --- |
@@ -38,12 +38,12 @@ If the tag is not in the list: move closer, check the battery (2× CR2450 in the
 
 ## 2. Update / flash the firmware
 
-Tags that already run this project's bootloader (it advertises as `NRF_EPD_xxxx` and accepts the package) update over Bluetooth as below. Tags sold with another firmware, like the `AESL0290C` from Shopee, have a bootloader with another key: nRF Connect then stops with **"Invalid object"**, and the first flash has to be done over SWD (J-Link, ST-Link, DAPLink): erase the chip and write `epd-2.9-vi-full.hex` (or `-zh-`) from the release. After that, Bluetooth updates work.
+Tags that already run this project's bootloader (it advertises as `NRF_EPD_xxxx` and accepts the package) update over Bluetooth as below. Tags sold with another firmware, like the `AESL0290C` from Shopee, have a bootloader with another key: nRF Connect then stops with **"Invalid object"**, and the first flash has to be done over SWD (J-Link, ST-Link, DAPLink): erase the chip and write `epd-2.13-vi-full.hex` (or `-zh-`) from the release. After that, Bluetooth updates work.
 
-1. Download `epd-2.9-vi-ota.zip` (or `epd-2.9-zh-ota.zip`) from the **Firmware** section of the control page, or the [releases](https://github.com/ptrinh/nRF5-ePaper/releases).
+1. Download `epd-2.13-vi-ota.zip` (or `epd-2.13-zh-ota.zip`) from the **Firmware** section of the control page, or the [releases](https://github.com/ptrinh/nRF5-ePaper/releases).
 2. Install **nRF Connect for Mobile** or **nRF Device Firmware Update** (Nordic Semiconductor, iOS and Android) and copy the zip to the phone.
 3. In nRF Connect: scan, connect to `NRF_EPD_xxxx`, press **DFU**, choose the `-ota.zip` file and wait for 100%. The tag restarts by itself.
-4. Open the control page and connect again. The first time on a 2.9" tag: open **Developer mode** (link at the bottom of the page), choose the driver **2.9" (3-color, SSD1680)** and press **OK**. If the picture is upside down, turn on **Rotate 180°**.
+4. Open the control page and connect again. The first time on a 2.13" tag: open **Developer mode** (link at the bottom of the page), choose the driver **2.13" (3-color, SSD1680)** and press **OK**. If the picture is upside down, turn on **Rotate 180°**.
 
 Notes:
 
@@ -82,8 +82,8 @@ Firmware và trang điều khiển web biến nhãn giá giấy điện tử dù
 
 Đây là bản fork của [tsl0922/EPD-nRF5](https://github.com/tsl0922/EPD-nRF5), bổ sung:
 
-- nhãn 2.9" (296×128) ba màu như Alibaba Cloud `AESL0290C` (nRF52810)
-- giao diện lịch và đồng hồ bằng **tiếng Việt, tiếng Anh hoặc tiếng Trung**: hai bản cho nhãn 2.9", **Latin** `vi` (Việt + Anh) và `zh` (chỉ tiếng Trung), vì cả ba không vừa bộ nhớ; cả hai đều có chế độ Ngẫu nhiên
+- nhãn 2.13" (250×128) ba màu như Alibaba Cloud `AESL0290C` (nRF52810)
+- giao diện lịch và đồng hồ bằng **tiếng Việt, tiếng Anh hoặc tiếng Trung**: hai bản cho nhãn 2.13", **Latin** `vi` (Việt + Anh) và `zh` (chỉ tiếng Trung), vì cả ba không vừa bộ nhớ; cả hai đều có chế độ Ngẫu nhiên
 - ngày lễ Việt Nam, Mỹ hoặc Trung Quốc (theo ngôn ngữ) và dòng "Ngày lễ tiếp"
 - âm lịch Việt Nam (GMT+7); có thể tắt phần âm lịch
 - đầu tuần là Chủ nhật hoặc Thứ hai, xoay màn hình 180°
@@ -91,7 +91,7 @@ Firmware và trang điều khiển web biến nhãn giá giấy điện tử dù
 - trang điều khiển thiết kế lại, có tiếng Việt, tiếng Anh và tiếng Trung
 
 > [!WARNING]
-> Firmware đã build được trên CI, nhưng phần hỗ trợ màn 2.9" **chưa được thử trên nhãn thật**. Nạp firmware sẽ thay firmware đang có trên nhãn và không khôi phục lại được nếu không có mạch nạp (SWD).
+> Firmware đã build được trên CI, nhưng phần hỗ trợ màn 2.13" **chưa được thử trên nhãn thật**. Nạp firmware sẽ thay firmware đang có trên nhãn và không khôi phục lại được nếu không có mạch nạp (SWD).
 
 ## 1. Kết nối
 
@@ -106,12 +106,12 @@ Nếu không thấy nhãn trong danh sách: để gần hơn, kiểm tra pin (`A
 
 ## 2. Cập nhật / nạp firmware
 
-Nhãn đã có bootloader của dự án này (tên `NRF_EPD_xxxx` và nhận gói) thì cập nhật qua Bluetooth như dưới. Nhãn bán kèm firmware khác, như `AESL0290C` trên Shopee, có bootloader dùng khoá khác: nRF Connect sẽ dừng với lỗi **"Invalid object"**, và lần nạp đầu phải dùng dây SWD (J-Link, ST-Link, DAPLink): xoá chip rồi ghi file `epd-2.9-vi-full.hex` (hoặc `-zh-`) trong bản phát hành. Từ đó về sau cập nhật qua Bluetooth được.
+Nhãn đã có bootloader của dự án này (tên `NRF_EPD_xxxx` và nhận gói) thì cập nhật qua Bluetooth như dưới. Nhãn bán kèm firmware khác, như `AESL0290C` trên Shopee, có bootloader dùng khoá khác: nRF Connect sẽ dừng với lỗi **"Invalid object"**, và lần nạp đầu phải dùng dây SWD (J-Link, ST-Link, DAPLink): xoá chip rồi ghi file `epd-2.13-vi-full.hex` (hoặc `-zh-`) trong bản phát hành. Từ đó về sau cập nhật qua Bluetooth được.
 
-1. Tải `epd-2.9-vi-ota.zip` (hoặc `epd-2.9-zh-ota.zip`) ở mục **Firmware** trên trang điều khiển, hoặc trang [Releases](https://github.com/ptrinh/nRF5-ePaper/releases).
+1. Tải `epd-2.13-vi-ota.zip` (hoặc `epd-2.13-zh-ota.zip`) ở mục **Firmware** trên trang điều khiển, hoặc trang [Releases](https://github.com/ptrinh/nRF5-ePaper/releases).
 2. Cài **nRF Connect for Mobile** hoặc **nRF Device Firmware Update** (Nordic Semiconductor, có trên iOS và Android) và chép file zip vào điện thoại.
 3. Trong nRF Connect: quét, kết nối `NRF_EPD_xxxx`, bấm **DFU**, chọn the `-ota.zip` file và chờ tới 100%. Nhãn tự khởi động lại.
-4. Mở trang điều khiển và kết nối lại. Lần đầu với nhãn 2.9": mở **Chế độ nhà phát triển** (link cuối trang), chọn driver **2.9" (3-color, SSD1680)** rồi bấm **OK**. Nếu hình bị ngược, bật **Xoay 180°**.
+4. Mở trang điều khiển và kết nối lại. Lần đầu với nhãn 2.13": mở **Chế độ nhà phát triển** (link cuối trang), chọn driver **2.13" (3-color, SSD1680)** rồi bấm **OK**. Nếu hình bị ngược, bật **Xoay 180°**.
 
 Lưu ý:
 

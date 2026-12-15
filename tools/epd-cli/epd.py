@@ -30,7 +30,7 @@ CMD_SET_TIME, CMD_SET_WEEK_START, CMD_SET_GUI, CMD_WRITE_IMG = 0x20, 0x21, 0x22,
 
 # model id -> (width, height, colours) as the panel is addressed (not as it is mounted)
 MODELS = {
-    0x40: (128, 296, "bw"), 0x41: (128, 296, "bwr"),
+    0x40: (128, 250, "bw"), 0x41: (128, 250, "bwr"),
     0x01: (400, 300, "bw"), 0x03: (400, 300, "bwr"), 0x04: (400, 300, "bw"), 0x02: (400, 300, "bwr"),
     0x11: (648, 480, "bw"), 0x10: (648, 480, "bwr"),
     0x06: (800, 480, "bw"), 0x07: (800, 480, "bwr"),
@@ -252,7 +252,7 @@ def resolve_panel(args, tag):
     elif known:
         w, h = known[0], known[1]
     else:
-        sys.exit("The tag's firmware does not say which panel it has; pass --size, e.g. --size 128x296")
+        sys.exit("The tag's firmware does not say which panel it has; pass --size, e.g. --size 128x250")
     colors = args.colors or (known[2] if known else "bwr")
     return (w, h), colors
 
@@ -351,7 +351,7 @@ def main():
     p.add_argument("image")
     p.add_argument("--fit", choices=["cover", "contain", "stretch"], default="cover")
     p.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], help="default: 90 on a portrait panel, else 0")
-    p.add_argument("--size", help="panel size as it is addressed, e.g. 128x296")
+    p.add_argument("--size", help="panel size as it is addressed, e.g. 128x250")
     p.add_argument("--colors", choices=["bw", "bwr"])
     p.add_argument("--contrast", type=float, default=1.0)
     p.add_argument("--no-dither", action="store_true")

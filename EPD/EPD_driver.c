@@ -308,24 +308,24 @@ extern epd_model_t epd_ssd1619_420_bwr;
 extern epd_model_t epd_ssd1619_420_bw;
 extern epd_model_t epd_ssd1677_750_bwr;
 extern epd_model_t epd_ssd1677_750_bw;
-extern epd_model_t epd_ssd1680_290_bw;
-extern epd_model_t epd_ssd1680_290_bwr;
+extern epd_model_t epd_ssd1680_213_bw;
+extern epd_model_t epd_ssd1680_213_bwr;
 extern epd_model_t epd_jd79668_420_bwry;
 extern epd_model_t epd_jd79665_750_bwry;
 extern epd_model_t epd_jd79665_583_bwry;
 
 #ifdef EPD_SMALL_ONLY
-// Build for the 2.9" tags only: the other drivers are left out to save flash.
+// Build for the 2.13" tags only: the other drivers are left out to save flash.
 static epd_model_t* epd_models[] = {
-    &epd_ssd1680_290_bwr,
-    &epd_ssd1680_290_bw,
+    &epd_ssd1680_213_bwr,
+    &epd_ssd1680_213_bw,
 };
 #else
 static epd_model_t* epd_models[] = {
     &epd_uc8176_420_bw,    &epd_uc8176_420_bwr,   &epd_uc8159_583_bw,   &epd_uc8159_583_bwr, &epd_uc8159_750_bw,
     &epd_uc8159_750_bwr,   &epd_uc8179_583_bw,    &epd_uc8179_583_bwr,  &epd_uc8179_750_bw,  &epd_uc8179_750_bwr,
     &epd_ssd1619_420_bwr,  &epd_ssd1619_420_bw,   &epd_ssd1677_750_bwr, &epd_ssd1677_750_bw, &epd_jd79668_420_bwry,
-    &epd_jd79665_750_bwry, &epd_jd79665_583_bwry, &epd_ssd1680_290_bw,  &epd_ssd1680_290_bwr,
+    &epd_jd79665_750_bwry, &epd_jd79665_583_bwry, &epd_ssd1680_213_bw,  &epd_ssd1680_213_bwr,
 };
 #endif
 

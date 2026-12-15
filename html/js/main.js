@@ -34,9 +34,9 @@ const canvasSizes = [
   { name: '1.54_200_200', width: 200, height: 200 },
   { name: '2.13_104_212', width: 104, height: 212 },
   { name: '2.13_122_250', width: 122, height: 250 },
+  { name: '2.13_128_250', width: 128, height: 250 },
   { name: '2.66_152_296', width: 152, height: 296 },
   { name: '2.66_184_360', width: 184, height: 360 },
-  { name: '2.9_128_296', width: 128, height: 296 },
   { name: '2.9_168_384', width: 168, height: 384 },
   { name: '3.5_184_384', width: 184, height: 384 },
   { name: '3.5_360_600', width: 360, height: 600 },
@@ -517,7 +517,7 @@ async function loadFirmwareLinks() {
   try {
     const res = await fetch('https://api.github.com/repos/ptrinh/nRF5-ePaper/releases?per_page=5');
     if (!res.ok) return;
-    const release = (await res.json()).find((r) => !r.draft && r.assets.some((a) => a.name.startsWith('epd-2.9-')));
+    const release = (await res.json()).find((r) => !r.draft && r.assets.some((a) => a.name.startsWith('epd-2.13-')));
     if (!release) return;
     for (const link of document.querySelectorAll('[data-fw]')) {
       const asset = release.assets.find((a) => a.name === link.dataset.fw);

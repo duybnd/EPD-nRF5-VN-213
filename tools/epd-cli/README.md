@@ -12,7 +12,7 @@ uv run epd.py scan
 epd.py scan                               # list tags in range
 epd.py info -d 2CD5                       # firmware, panel, settings
 epd.py send photo.jpg -d 2CD5             # crop, dither and show a picture
-epd.py send photo.jpg --size 128x296 --preview out.png   # only write a preview, nothing is sent
+epd.py send photo.jpg --size 128x250 --preview out.png   # only write a preview, nothing is sent
 epd.py mode calendar -d 2CD5              # set the time and go back to the calendar
 epd.py mode clock
 epd.py mode random                        # dice, a card and six numbers, new every hour (new firmware)

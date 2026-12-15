@@ -422,14 +422,14 @@ static void DrawClock(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui
 }
 
 /* ---------------------------------------------------------------------------
- * Small-panel layouts (2.9", 128x296), Vietnamese or English
+ * Small-panel layouts (2.13", 128x250), Vietnamese or English
  * ------------------------------------------------------------------------- */
 
 #ifdef GUI_SMALL_ONLY
-// Build for 128x296 panels only: the layouts for larger panels are left out.
+// Build for 128x250 panels only: the layouts for larger panels are left out.
 #define small_layout(data) 1
 #else
-#define small_layout(data) ((data)->width == 128 && (data)->height == 296)
+#define small_layout(data) ((data)->width == 128 && (data)->height == 250)
 #endif
 
 // GUI_NO_ZH leaves out Chinese: its fonts, festivals and solar terms.
@@ -664,13 +664,13 @@ static const char* S_ShortId(gui_data_t* data) {
     return len > 4 ? &data->ssid[len - 4] : data->ssid;
 }
 
-// Calendar, landscape 296x128: month grid on the left, info panel on the right.
+// Calendar, landscape 250x128: month grid on the left, info panel on the right.
 static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
-    const int16_t grid_w = 204;                 // month grid width, info panel starts here
-    const int16_t col_w = 28, col_x = 2;        // day columns
+    const int16_t grid_w = 172;                 // month grid width, info panel starts here
+    const int16_t col_w = 24, col_x = 2;        // day columns
     const int16_t head_h = 16;                  // weekday header height
     const int16_t panel_cx = (grid_w + data->height) / 2;
-    const int16_t W = data->height;             // rotated: 296 wide
+    const int16_t W = data->height;             // rotated: 250 wide
     char buf[24];
 
     uint16_t year = tm->tm_year + YEAR0;
@@ -746,11 +746,12 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
         GFX_fillRect(gfx, ix + 2, iy + 2, (iw - 4) * level / 100, ih - 4, GFX_BLACK);
         snprintf(buf, sizeof(buf), "%d.%dV", data->voltage / 1000, (data->voltage % 1000) / 100);
         S_TextRight(gfx, ix - 4, 14, font_ui_r13, GFX_BLACK, buf);
-        // room temperature, left of the voltage
+        // room temperature, left of the voltage (only if it fits beside it)
         if (data->temperature > -40 && data->temperature < 85) {
             int16_t vw = GFX_getUTF8Width(gfx, buf);
             snprintf(buf, sizeof(buf), "%d°C", data->temperature);
-            S_TextRight(gfx, ix - 4 - vw - 6, 14, font_ui_r13, GFX_BLACK, buf);
+            if (ix - 4 - vw - 6 - GFX_getUTF8Width(gfx, buf) > grid_w)
+                S_TextRight(gfx, ix - 4 - vw - 6, 14, font_ui_r13, GFX_BLACK, buf);
         }
     }
 
@@ -787,7 +788,11 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
             snprintf(buf, sizeof(buf), "Tháng %d", month);
         else
             snprintf(buf, sizeof(buf), "%s", S_Month[month - 1]);
-        S_TextCentered(gfx, panel_cx, month_y, font_ui_b16, GFX_RED, buf);
+        // "September" in bold does not fit the narrower panel: drop to the smaller font
+        const uint8_t* month_font = font_ui_b16;
+        GFX_setFont(gfx, month_font);
+        if (GFX_getUTF8Width(gfx, buf) > W - grid_w - 4) month_font = font_ui_r13;
+        S_TextCentered(gfx, panel_cx, month_y, month_font, GFX_RED, buf);
     }
     if (data->lunar) {
         if (zh)
@@ -814,7 +819,7 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
         S_TextCentered(gfx, panel_cx, 123, font_ui_r13, GFX_BLACK, S_ShortId(data));
 }
 
-// Clock, portrait 128x296: hour over minute, weekday and date below.
+// Clock, portrait 128x250: hour over minute, weekday and date below.
 static void S_DrawClock(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data) {
     const int16_t cx = data->width / 2;
     char buf[24];
@@ -823,15 +828,15 @@ static void S_DrawClock(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data) {
     S_TextRight(gfx, data->width - 5, 16, font_ui_r13, GFX_BLACK, buf);
 
     snprintf(buf, sizeof(buf), "%02d", tm->tm_hour);
-    S_TextCentered(gfx, cx, 105, font_ui_digits, GFX_RED, buf);
-    GFX_drawFastHLine(gfx, cx - 28, 128, 56, GFX_RED);
+    S_TextCentered(gfx, cx, 100, font_ui_digits, GFX_RED, buf);
+    GFX_drawFastHLine(gfx, cx - 28, 112, 56, GFX_RED);
     snprintf(buf, sizeof(buf), "%02d", tm->tm_min);
-    S_TextCentered(gfx, cx, 221, font_ui_digits, GFX_BLACK, buf);
+    S_TextCentered(gfx, cx, 194, font_ui_digits, GFX_BLACK, buf);
 
-    S_TextCentered(gfx, cx, 263, IS_ZH(data) ? u8g2_font_wqy12_t_lunar : font_ui_b22, GFX_RED,
+    S_TextCentered(gfx, cx, 220, IS_ZH(data) ? u8g2_font_wqy12_t_lunar : font_ui_b22, GFX_RED,
                    S_Weekday[data->lang][tm->tm_wday]);
     snprintf(buf, sizeof(buf), "%02d/%02d/%d", tm->tm_mday, tm->tm_mon + 1, tm->tm_year + YEAR0);
-    S_TextCentered(gfx, cx, 287, font_ui_b20, GFX_BLACK, buf);
+    S_TextCentered(gfx, cx, 245, font_ui_b20, GFX_BLACK, buf);
 }
 
 #ifndef GUI_NO_RANDOM
@@ -907,8 +912,11 @@ static void S_DrawRandom(Adafruit_GFX* gfx, gui_data_t* data) {
     // left half: two dice, and two cards held like a hand (the first shows its corner)
     S_DrawDie(gfx, 6, 14, 40, data->dice[0]);
     S_DrawDie(gfx, 6, H - 14 - 40, 40, data->dice[1]);
-    S_DrawCard(gfx, 52, 6, 58, H - 12, data->cards[0], true);
-    S_DrawCard(gfx, 86, 6, 58, H - 12, data->cards[1], false);
+    // The second card ends 6 px before the divider and leaves a 28 px strip of the first card visible.
+    const int16_t card_x = 52, strip_w = 28;
+    const int16_t card_w = (half - 4) - (card_x + strip_w);
+    S_DrawCard(gfx, card_x, 6, card_w, H - 12, data->cards[0], true);
+    S_DrawCard(gfx, card_x + strip_w, 6, card_w, H - 12, data->cards[1], false);
     // right half: six numbers
     GFX_drawFastVLine(gfx, half + 2, 8, H - 16, GFX_RED);
     GFX_drawFastVLine(gfx, half + 3, 8, H - 16, GFX_RED);

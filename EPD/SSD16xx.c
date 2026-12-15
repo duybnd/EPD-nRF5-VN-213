@@ -170,10 +170,10 @@ static const epd_driver_t epd_drv_ssd16xx_partial = {
     .read_busy = SSD16xx_ReadBusy,
 };
 
-// SSD1680 128x296 (2.9") Black/White
-const epd_model_t epd_ssd1680_290_bw = {SSD1680_290_BW, COLOR_BW, &epd_drv_ssd16xx_partial, DRV_IC_SSD1680, 128, 296};
-// SSD1680 128x296 (2.9") Black/White/Red
-const epd_model_t epd_ssd1680_290_bwr = {SSD1680_290_BWR, COLOR_BWR, &epd_drv_ssd16xx_partial, DRV_IC_SSD1680, 128, 296};
+// SSD1680 128x250 (2.13") Black/White
+const epd_model_t epd_ssd1680_213_bw = {SSD1680_213_BW, COLOR_BW, &epd_drv_ssd16xx_partial, DRV_IC_SSD1680, 128, 250};
+// SSD1680 128x250 (2.13") Black/White/Red
+const epd_model_t epd_ssd1680_213_bwr = {SSD1680_213_BWR, COLOR_BWR, &epd_drv_ssd16xx_partial, DRV_IC_SSD1680, 128, 250};
 
 // SSD1619 400x300 Black/White/Red
 const epd_model_t epd_ssd1619_420_bwr = {SSD1619_420_BWR, COLOR_BWR, &epd_drv_ssd16xx, DRV_IC_SSD1619, 400, 300};

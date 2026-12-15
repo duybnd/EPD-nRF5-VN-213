@@ -9,7 +9,7 @@ typedef enum {
     MODE_PICTURE = 0,
     MODE_CALENDAR = 1,
     MODE_CLOCK = 2,
-    MODE_RANDOM = 3,  // dice, a playing card and six numbers (128x296 panels)
+    MODE_RANDOM = 3,  // dice, a playing card and six numbers (128x250 panels)
 } display_mode_t;
 
 typedef enum {
@@ -28,7 +28,7 @@ typedef struct {
     int8_t temperature;
     uint16_t voltage;
     char ssid[20];
-    // Options of the small-panel (128x296) layouts
+    // Options of the small-panel (128x250) layouts
     gui_lang_t lang;
     bool lunar;  // show lunar calendar info
     bool flip;   // rotate by 180 degrees

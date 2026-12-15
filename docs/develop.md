@@ -79,9 +79,9 @@ make -f Makefile.nRF52 GNU_INSTALL_ROOT=/path/to/gcc-arm-none-eabi/bin/
 
 The `Firmware` GitHub Actions workflow runs this build and also packages `nrf52811_xxaa-ota.zip` for a Bluetooth OTA update (nRF Connect / nRF DFU app).
 
-### Small panels (2.9", 128x296)
+### Small panels (2.13", 128x250)
 
-The `SSD1680` 2.9" models have their own calendar and clock layouts in Vietnamese, English or Chinese (`S_DrawCalendar` / `S_DrawClock` in `GUI/GUI.c`). The clock is refreshed without flashing: only the pixels that changed since the previous minute are driven, with a full refresh every hour.
+The `SSD1680` 2.13" models have their own calendar and clock layouts in Vietnamese, English or Chinese (`S_DrawCalendar` / `S_DrawClock` in `GUI/GUI.c`). The clock is refreshed without flashing: only the pixels that changed since the previous minute are driven, with a full refresh every hour.
 
 To preview a layout on any OS, without a device:
 

@@ -67,7 +67,7 @@ int main(int argc, char** argv) {
                 argv[0]);
         return 1;
     }
-    gui_data_t data = {.mode = MODE_CALENDAR, .color = 2, .width = 128, .height = 296, .voltage = 3000,
+    gui_data_t data = {.mode = MODE_CALENDAR, .color = 2, .width = 128, .height = 250, .voltage = 3000,
                        .temperature = 25, .lang = GUI_LANG_VI, .lunar = true};
     strcpy(data.ssid, "NRF_EPD_2CD5");
     int scale = 3, seed = 1, card = -1, d0 = 0, d1 = 0;
@@ -108,7 +108,7 @@ int main(int argc, char** argv) {
 
     // Save the small panel the way it is held: portrait clock, landscape calendar.
     int rot = 0;
-    if (data.width == 128 && data.height == 296) {
+    if (data.width == 128 && data.height == 250) {
         if (data.mode == MODE_CALENDAR || data.mode == MODE_RANDOM) rot = data.flip ? 1 : 3;
         else rot = data.flip ? 2 : 0;
     }

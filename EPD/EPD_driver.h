@@ -149,8 +149,8 @@ typedef enum {
     UC8159_583_LOW_BW = 0x0f,
     UC8179_583_BWR = 0x10,
     UC8179_583_BW = 0x11,
-    SSD1680_290_BW = 0x40,
-    SSD1680_290_BWR = 0x41,
+    SSD1680_213_BW = 0x40,
+    SSD1680_213_BWR = 0x41,
 } epd_model_id_t;
 
 struct epd_driver;
