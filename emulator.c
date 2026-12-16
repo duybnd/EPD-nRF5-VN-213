@@ -135,7 +135,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
             return 0;
 
         case WM_TIMER:
-            if (g_display_mode == MODE_CLOCK || g_display_mode == MODE_CLOCK_12H) {
+            if (g_display_mode == MODE_CLOCK || g_display_mode == MODE_CLOCK_12H || g_display_mode == MODE_CALENDAR_LUNAR) {
                 g_display_time = time(NULL) + 8 * 3600;
                 if (g_display_time % 60 == 0) {
                     InvalidateRect(hwnd, NULL, FALSE);
@@ -176,10 +176,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
             DeleteObject(borderPen);
 
             // Display current mode at the top of the bitmap
-            const wchar_t* modeText = (g_display_mode == MODE_CLOCK)    ? L"Clock Mode (24h)"
-                                      : (g_display_mode == MODE_CLOCK_12H) ? L"Clock Mode (12h)"
-                                                                           : L"Calendar Mode";
-            int modeTextY = drawY - 20;  // Above the bitmap
+            const wchar_t* modeText = (g_display_mode == MODE_CLOCK)      ? L"Clock Mode (24h)"
+                                      : (g_display_mode == MODE_CLOCK_12H)  ? L"Clock Mode (12h)"
+                                      : (g_display_mode == MODE_CALENDAR_LUNAR) ? L"Calendar Mode (Lunar)"
+                                                                               : L"Calendar Mode";
             SetTextColor(hdc, RGB(50, 50, 50));
             SetBkMode(hdc, TRANSPARENT);
 
@@ -193,10 +193,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
             GetTextExtentPoint32W(hdc, modeText, wcslen(modeText), &modeTextSize);
             int modeCenteredX = drawX + (BITMAP_WIDTH - modeTextSize.cx) / 2;
 
-            TextOutW(hdc, modeCenteredX, modeTextY, modeText, wcslen(modeText));
+            TextOutW(hdc, modeCenteredX, drawY, modeText, wcslen(modeText));
 
             // Draw help text below the bitmap
-            const wchar_t helpText[] = L"Space - Calendar | Shift - Next Clock Face | R - Toggle Color | W - Week Start | Arrow Keys - Adjust Date/Month";
+            const wchar_t helpText[] = L"Space - Toggle Calendar/Lunar | Shift - Toggle 24h/12h Clock | R - Toggle Color | W - Week Start | Arrow Keys - Adjust Date/Month";
             int helpTextY = drawY + BITMAP_HEIGHT * scale + 5;
             SetTextColor(hdc, RGB(80, 80, 80));
 
@@ -229,8 +229,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 .temperature = 25,
                 .voltage = 2920,
                 .ssid = "NRF_EPD_84AC",
+                .lunar = (g_display_mode == MODE_CALENDAR_LUNAR),
             };
-
             // Call DrawGUI to render the interface
             DrawGUI(&data, DrawBitmap, NULL);
 
@@ -242,17 +242,21 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
         }
 
         case WM_KEYDOWN:
-            // Spacebar: switch to calendar mode
+            // Spacebar: cycle MODE_CALENDAR <-> MODE_CALENDAR_LUNAR
             if (wParam == VK_SPACE) {
-                g_display_mode = MODE_CALENDAR;
+                if (g_display_mode == MODE_CALENDAR)
+                    g_display_mode = MODE_CALENDAR_LUNAR;
+                else
+                    g_display_mode = MODE_CALENDAR;
 
                 InvalidateRect(hwnd, NULL, TRUE);
             }
-            // Shift: advance to the next clock face, like pressing the web page's "Clock mode" button again
-            // (24-hour -> 12-hour -> 24-hour ...; from a non-clock face it starts at the 24-hour clock)
+            // Shift: cycle MODE_CLOCK <-> MODE_CLOCK_12H, like pressing the web page's "Clock mode" button again
             else if (wParam == VK_SHIFT || wParam == VK_LSHIFT || wParam == VK_RSHIFT) {
                 if (g_display_mode == MODE_CLOCK)
                     g_display_mode = MODE_CLOCK_12H;
+                else if (g_display_mode == MODE_CLOCK_12H)
+                    g_display_mode = MODE_CLOCK;
                 else
                     g_display_mode = MODE_CLOCK;
 

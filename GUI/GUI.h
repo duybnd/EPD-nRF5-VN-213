@@ -11,6 +11,8 @@ typedef enum {
     MODE_CLOCK = 2,       // clock face, 24-hour
     MODE_RANDOM = 3,      // dice, a playing card and six numbers (128x250 panels)
     MODE_CLOCK_12H = 4,   // clock face, 12-hour with AM/PM (copy of MODE_CLOCK)
+    MODE_CALENDAR_LUNAR = 5, // calendar mode with lunar dates (copy of MODE_CALENDAR, shows lunar info)
+    MODE_CUSTOM = 6,      // clock face defined by a JSON layout file
 } display_mode_t;
 
 typedef enum {

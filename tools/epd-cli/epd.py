@@ -8,7 +8,7 @@
     epd.py scan
     epd.py info  [-d 2CD5]
     epd.py send photo.jpg [-d 2CD5] [--fit cover|contain|stretch] [--rotate 90] [--preview out.png]
-    epd.py mode calendar|clock|clock12h|random [-d 2CD5]
+    epd.py mode calendar|calendar_lunar|clock|clock12h|random [-d 2CD5]
     epd.py set [--lang vi|en|zh] [--lunar on|off] [--flip on|off] [--week-start sun|mon]
     epd.py clear
 
@@ -238,7 +238,7 @@ async def cmd_info(args):
             size = MODELS.get(tag.model)
             print(f"model id:  0x{tag.model:02x}" + (f" ({size[0]}x{size[1]} {size[2]})" if size else ""))
         if len(c) > 12:
-            print(f"mode:      {({1: 'calendar', 2: 'clock', 3: 'random', 4: 'clock12h'}).get(c[11], 'picture')}")
+            print(f"mode:      {({1: 'calendar', 2: 'clock', 3: 'random', 4: 'clock12h', 5: 'calendar_lunar'}).get(c[11], 'picture')}")
             print(f"week start: {'monday' if c[12] == 1 else 'sunday'}")
         print(f"mtu:       {tag.mtu}   rle: {tag.rle}   display options: {tag.gui}   partial refresh: {tag.partial}")
     finally:
@@ -296,7 +296,7 @@ async def cmd_mode(args):
     try:
         if args.mode == "random" and not tag.random:
             sys.exit("This firmware has no random mode.")
-        await tag.set_time({"calendar": 1, "clock": 2, "random": 3, "clock12h": 4}[args.mode])
+        await tag.set_time({"calendar": 1, "calendar_lunar": 5, "clock": 2, "random": 3, "clock12h": 4}[args.mode])
         log(f"Time set, {args.mode} mode; the screen is refreshing.")
         await asyncio.sleep(args.wait)
     finally:
@@ -357,7 +357,7 @@ def main():
     p.add_argument("--no-dither", action="store_true")
     p.add_argument("--preview", metavar="PNG", help="write what will be shown; with --size nothing is sent")
     p = add("mode", cmd_mode, "set the time and switch to calendar or clock")
-    p.add_argument("mode", choices=["calendar", "clock", "clock12h", "random"])
+    p.add_argument("mode", choices=["calendar", "calendar_lunar", "clock", "clock12h", "random"])
     p = add("set", cmd_set, "change display options")
     p.add_argument("--lang", choices=list(LANGS))
     p.add_argument("--lunar", choices=["on", "off"])

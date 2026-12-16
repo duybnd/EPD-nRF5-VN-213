@@ -124,7 +124,7 @@ static void epd_gui_update(void* p_event_data, uint16_t event_size) {
         .temperature = room_temperature(epd),
         .voltage = EPD_ReadVoltage(),
         .lang = p_epd->config.gui_lang <= GUI_LANG_ZH ? (gui_lang_t)p_epd->config.gui_lang : GUI_LANG_VI,
-        .lunar = p_epd->config.gui_lunar != 0,
+        .lunar = p_epd->config.gui_lunar != 0 || data.mode == MODE_CALENDAR_LUNAR,
         .flip = p_epd->config.gui_flip == 1,
     };
 
@@ -313,20 +313,22 @@ static void epd_service_on_write(ble_epd_t* p_epd, uint8_t* p_data, uint16_t len
             if (length > 6) {
                 // Mode byte: 0x40 is the explicit-selection flag. With it the face is set
                 // directly (mode|0x40). Without it, clock mode (0x02) advances to the next
-                // clock face: 24-hour -> 12-hour -> 24-hour ...; every other mode is set as sent.
+                // clock face: 24-hour -> 12-hour -> 24-hour ...;
+                // calendar mode (0x01) advances to the next calendar face:
+                // CALENDAR -> CALENDAR_LUNAR -> CALENDAR ...;
+                // every other mode is set as sent.
                 uint8_t mode_byte = p_data[6];
                 display_mode_t mode = (display_mode_t)(mode_byte & 0x3F);
-                if (!(mode_byte & 0x40) && mode == MODE_CLOCK) {
-                    switch ((display_mode_t)p_epd->config.display_mode) {
-                        case MODE_CLOCK_12H:
-                            mode = MODE_CLOCK;
-                            break;
-                        case MODE_CLOCK:
-                            mode = MODE_CLOCK_12H;
-                            break;
-                        default:  // not on a clock face: start at the 24-hour clock
-                            mode = MODE_CLOCK;
-                            break;
+                if (!(mode_byte & 0x40)) {
+                    if (mode == MODE_CLOCK) {
+                        mode = (p_epd->config.display_mode == MODE_CLOCK_12H) ? MODE_CLOCK : MODE_CLOCK_12H;
+                    } else if (mode == MODE_CALENDAR) {
+                        if (p_epd->config.display_mode == MODE_CALENDAR_LUNAR)
+                            mode = MODE_CALENDAR;
+                        else if (p_epd->config.display_mode == MODE_CALENDAR)
+                            mode = MODE_CALENDAR_LUNAR;
+                        else
+                            mode = MODE_CALENDAR;
                     }
                 }
                 epd_update_display_mode(p_epd, mode);
@@ -341,7 +343,8 @@ static void epd_service_on_write(ble_epd_t* p_epd, uint8_t* p_data, uint16_t len
             if (p_data[1] < 7 && p_data[1] != p_epd->config.week_start) {
                 p_epd->config.week_start = p_data[1];
                 epd_config_write(&p_epd->config);
-                if (p_epd->config.display_mode == MODE_CALENDAR) ble_epd_on_timer(p_epd, timestamp(), true);
+                if (p_epd->config.display_mode == MODE_CALENDAR || p_epd->config.display_mode == MODE_CALENDAR_LUNAR)
+                    ble_epd_on_timer(p_epd, timestamp(), true);
             }
             break;
 
@@ -574,7 +577,7 @@ uint32_t ble_epd_string_send(ble_epd_t* p_epd, uint8_t* p_string, uint16_t lengt
 
 void ble_epd_on_timer(ble_epd_t* p_epd, uint32_t timestamp, bool force_update) {
     // Update calendar on 00:00:00, clocks on every minute, random mode every hour
-    if (force_update || (p_epd->config.display_mode == MODE_CALENDAR && timestamp % 86400 == 0) ||
+    if (force_update || ((p_epd->config.display_mode == MODE_CALENDAR || p_epd->config.display_mode == MODE_CALENDAR_LUNAR) && timestamp % 86400 == 0) ||
         ((p_epd->config.display_mode == MODE_CLOCK || p_epd->config.display_mode == MODE_CLOCK_12H) &&
          timestamp % 60 == 0) ||
         (p_epd->config.display_mode == MODE_RANDOM && timestamp % 3600 == 0)) {
