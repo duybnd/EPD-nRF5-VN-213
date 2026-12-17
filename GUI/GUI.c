@@ -880,14 +880,179 @@ static const char* S_ShortId(gui_data_t* data) {
     return len > 4 ? &data->ssid[len - 4] : data->ssid;
 }
 
-// Calendar, landscape 250x128: month grid on the left, info panel on the right.
+// Today's marker: red circle on today's cell, drawn first so header/days go on top.
+static void S_DrawCalendarTodayMarker(Adafruit_GFX* gfx, tm_t* tm,
+                                      int16_t col_x, int16_t col_w,
+                                      int16_t row_cy, int16_t row_h,
+                                      uint8_t offset, bool six_rows) {
+    uint8_t cell = offset + tm->tm_mday - 1;
+    GFX_fillCircle(gfx, col_x + (cell % 7) * col_w + col_w / 2,
+                   row_cy + (cell / 7) * row_h, six_rows ? 10 : 11, GFX_RED);
+}
+
+// Weekday header: colored background + short weekday name per column.
+static void S_DrawCalendarWeekHeader(Adafruit_GFX* gfx, gui_data_t* data,
+                                     int16_t col_x, int16_t col_w, int16_t grid_w,
+                                     int16_t head_h, bool zh) {
+    for (uint8_t i = 0; i < 7; i++) {
+        uint8_t wday = (data->week_start + i) % 7;
+        uint16_t bg = (wday == 0 || wday == 6) ? GFX_RED : GFX_BLACK;
+        int16_t x0 = i == 0 ? 0 : col_x + i * col_w;
+        int16_t x1 = i == 6 ? grid_w : col_x + (i + 1) * col_w;
+        GFX_fillRect(gfx, x0, 0, x1 - x0, head_h, bg);
+        S_TextCentered(gfx, col_x + i * col_w + col_w / 2, head_h - 3,
+                       zh ? u8g2_font_wqy9_t_lunar : font_ui_r14,
+                       GFX_WHITE, S_WeekdayShort[data->lang][wday]);
+    }
+}
+
+// Day numbers grid. Writes today's holiday name (or "") into today_holiday.
+static void S_DrawCalendarDays(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar,
+                               gui_data_t* data, uint16_t year, uint8_t month,
+                               int16_t col_x, int16_t col_w, int16_t row_cy, int16_t row_h,
+                               uint8_t offset, uint8_t first_wday, uint8_t days,
+                               char today_holiday[24]) {
+    today_holiday[0] = '\0';
+    for (uint8_t day = 1; day <= days; day++) {
+        uint8_t cell = offset + day - 1;
+        uint8_t wday = (first_wday + day - 1) % 7;
+        struct Lunar_Date day_lunar;
+        char name_buf[24];
+        bool off;
+        if (data->lunar) LUNAR_SolarToLunar(&day_lunar, year, month, day);
+        const char* name = S_GetHoliday(data, year, month, day, wday,
+                                        data->lunar ? &day_lunar : NULL, name_buf, &off);
+        if (name && day == tm->tm_mday) snprintf(today_holiday, 24, "%s", name);
+        uint16_t color = (wday == 0 || wday == 6 || off) ? GFX_RED : GFX_BLACK;
+        if (day == tm->tm_mday) color = GFX_WHITE;
+        char buf[24];
+        snprintf(buf, sizeof(buf), "%d", day);
+        S_TextCentered(gfx, col_x + (cell % 7) * col_w + col_w / 2,
+                       row_cy + (cell / 7) * row_h + 6, font_ui_b16, color, buf);
+    }
+}
+
+// Next-holiday line under the grid.
+static void S_DrawCalendarNextHoliday(Adafruit_GFX* gfx, gui_data_t* data,
+                                      uint16_t year, uint8_t month, tm_t* tm,
+                                      int16_t grid_w, const uint8_t* info_font) {
+    const char* next = S_NextHoliday(data, year, month, tm->tm_mday, tm->tm_wday);
+    GFX_setFont(gfx, info_font);
+    if (GFX_getUTF8Width(gfx, next) > grid_w - 4) {
+        const char* colon = strchr(next, ':');
+        if (colon) next = colon + 2;
+    }
+    S_TextCentered(gfx, grid_w / 2, 123, info_font, GFX_BLACK, next);
+}
+
+// Info-panel divider lines.
+static void S_DrawCalendarInfoPanelLines(Adafruit_GFX* gfx, gui_data_t* data,
+                                         int16_t grid_w, int16_t W) {
+    GFX_drawFastVLine(gfx, grid_w, 0, data->width, GFX_BLACK);
+    GFX_drawFastHLine(gfx, grid_w, 18, W - grid_w, GFX_BLACK);
+    GFX_drawFastHLine(gfx, grid_w, 54, W - grid_w, GFX_BLACK);
+    GFX_drawFastHLine(gfx, grid_w, 95, W - grid_w, GFX_BLACK);
+}
+
+// Battery (+ room temperature) in the info panel.
+static void S_DrawCalendarBattery(Adafruit_GFX* gfx, gui_data_t* data,
+                                  int16_t W, int16_t grid_w, char buf[24]) {
+    const int16_t iw = 18, ih = 9, ix = W - 8 - iw, iy = 5;
+    uint8_t level = batt_cal(data->voltage);
+    GFX_drawRect(gfx, ix, iy, iw, ih, GFX_BLACK);
+    GFX_fillRect(gfx, ix + iw, iy + 3, 2, 3, GFX_BLACK);
+    GFX_fillRect(gfx, ix + 2, iy + 2, (iw - 4) * level / 100, ih - 4, GFX_BLACK);
+    snprintf(buf, 24, "%d.%dV", data->voltage / 1000, (data->voltage % 1000) / 100);
+    S_TextRight(gfx, ix - 4, 14, font_ui_r13, GFX_BLACK, buf);
+    if (data->temperature > -40 && data->temperature < 85) {
+        int16_t vw = GFX_getUTF8Width(gfx, buf);
+        snprintf(buf, 24, "%d°C", data->temperature);
+        if (ix - 4 - vw - 6 - GFX_getUTF8Width(gfx, buf) > grid_w)
+            S_TextRight(gfx, ix - 4 - vw - 6, 14, font_ui_r13, GFX_BLACK, buf);
+    }
+}
+
+// Year (+ lunar stem/branch/zodiac when lunar) in the info panel.
+static void S_DrawCalendarYear(Adafruit_GFX* gfx, gui_data_t* data,
+                               struct Lunar_Date* Lunar, int16_t panel_cx,
+                               bool zh, const uint8_t* info_font,
+                               int16_t W, int16_t grid_w, uint16_t year, char buf[24]) {
+    snprintf(buf, 24, "%d", year);
+    S_TextCentered(gfx, panel_cx, data->lunar ? 34 : 42, font_ui_b16, GFX_RED, buf);
+    if (data->lunar) {
+        if (zh)
+            snprintf(buf, 24, "%s%s年 [%s]", Lunar_StemStrig[LUNAR_GetStem(Lunar)],
+                     Lunar_BranchStrig[LUNAR_GetBranch(Lunar)], Lunar_ZodiacString[LUNAR_GetZodiac(Lunar)]);
+        else if (IS_VI(data)) {
+            snprintf(buf, 24, "Năm %s %s", S_Stem[LUNAR_GetStem(Lunar)], S_Branch[LUNAR_GetBranch(Lunar)]);
+            GFX_setFont(gfx, info_font);
+            if (GFX_getUTF8Width(gfx, buf) > W - grid_w - 5)
+                snprintf(buf, 24, "%s %s", S_Stem[LUNAR_GetStem(Lunar)], S_Branch[LUNAR_GetBranch(Lunar)]);
+        } else
+            snprintf(buf, 24, "%s year", S_Zodiac[LUNAR_GetZodiac(Lunar)]);
+        S_TextCentered(gfx, panel_cx, 50, info_font, GFX_BLACK, buf);
+    }
+}
+
+// Month (+ lunar month/date when lunar) in the info panel.
+static void S_DrawCalendarMonth(Adafruit_GFX* gfx, gui_data_t* data,
+                                struct Lunar_Date* Lunar, int16_t panel_cx,
+                                bool zh, const uint8_t* info_font,
+                                int16_t W, int16_t grid_w, uint8_t month,
+                                int16_t month_y, char buf[24]) {
+    if (zh) {
+        snprintf(buf, 24, "%d", month);
+        GFX_setFont(gfx, font_ui_b16);
+        int16_t dw = GFX_getUTF8Width(gfx, buf);
+        GFX_setFont(gfx, u8g2_font_wqy12_t_lunar);
+        int16_t x = panel_cx - (dw + 2 + GFX_getUTF8Width(gfx, "月")) / 2;
+        S_Text(gfx, x, month_y, font_ui_b16, GFX_RED, buf);
+        S_Text(gfx, x + dw + 2, month_y, u8g2_font_wqy12_t_lunar, GFX_RED, "月");
+    } else {
+        if (IS_VI(data))
+            snprintf(buf, 24, "Tháng %d", month);
+        else
+            snprintf(buf, 24, "%s", S_Month[month - 1]);
+        const uint8_t* month_font = font_ui_b16;
+        GFX_setFont(gfx, month_font);
+        if (GFX_getUTF8Width(gfx, buf) > W - grid_w - 4) month_font = font_ui_r13;
+        S_TextCentered(gfx, panel_cx, month_y, month_font, GFX_RED, buf);
+    }
+    if (data->lunar) {
+        if (zh)
+            snprintf(buf, 24, "%s%s%s", Lunar_MonthLeapString[Lunar->IsLeap], Lunar_MonthString[Lunar->Month],
+                     Lunar_DateString[Lunar->Date]);
+        else
+            snprintf(buf, 24, "%s %02d/%02d",
+                     IS_VI(data) ? (Lunar->IsLeap ? "Nhuận" : "Âm lịch") : (Lunar->IsLeap ? "Leap" : "Lunar"),
+                     Lunar->Date, Lunar->Month);
+        S_TextCentered(gfx, panel_cx, 90, info_font, GFX_BLACK, buf);
+    }
+}
+
+// Week number (+ device id, or today's holiday when it falls today).
+static void S_DrawCalendarWeekNumber(Adafruit_GFX* gfx, gui_data_t* data, bool zh,
+                                     tm_t* tm, int16_t panel_cx, const uint8_t* info_font,
+                                     char buf[24], char today_holiday[24]) {
+    uint8_t week = GetWeekOfYear(tm->tm_year, tm->tm_mon, tm->tm_mday, tm->tm_wday);
+    if (zh)
+        snprintf(buf, 24, "%d周", week);
+    else
+        snprintf(buf, 24, "%s %d", IS_VI(data) ? "Tuần" : "Week", week);
+    S_TextCentered(gfx, panel_cx, 109, info_font, GFX_RED, buf);
+    if (today_holiday[0])
+        S_TextCentered(gfx, panel_cx, 123, info_font, GFX_RED, today_holiday);
+    else
+        S_TextCentered(gfx, panel_cx, 123, font_ui_r13, GFX_BLACK, S_ShortId(data));
+}
+
+// Orchestrator: month grid on the left, info panel on the right.
 static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
     const int16_t grid_w = 172;                 // month grid width, info panel starts here
     const int16_t col_w = 24, col_x = 2;        // day columns
     const int16_t head_h = 16;                  // weekday header height
     const int16_t panel_cx = (grid_w + data->height) / 2;
     const int16_t W = data->height;             // rotated: 250 wide
-    char buf[24];
 
     uint16_t year = tm->tm_year + YEAR0;
     uint8_t month = tm->tm_mon + 1;
@@ -901,138 +1066,23 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
     bool six_rows = offset + days > 35;
     const int16_t row_h = six_rows ? 15 : 18, row_cy = six_rows ? 24 : 25;
 
-    // today's marker first: the header and the neighbouring days are drawn on top of it
-    {
-        uint8_t cell = offset + tm->tm_mday - 1;
-        GFX_fillCircle(gfx, col_x + (cell % 7) * col_w + col_w / 2, row_cy + (cell / 7) * row_h, six_rows ? 10 : 11, GFX_RED);
-    }
-
-    // weekday header
-    for (uint8_t i = 0; i < 7; i++) {
-        uint8_t wday = (data->week_start + i) % 7;
-        uint16_t bg = (wday == 0 || wday == 6) ? GFX_RED : GFX_BLACK;
-        int16_t x0 = i == 0 ? 0 : col_x + i * col_w;
-        int16_t x1 = i == 6 ? grid_w : col_x + (i + 1) * col_w;
-        GFX_fillRect(gfx, x0, 0, x1 - x0, head_h, bg);
-        S_TextCentered(gfx, col_x + i * col_w + col_w / 2, head_h - 3, zh ? u8g2_font_wqy9_t_lunar : font_ui_r14,
-                       GFX_WHITE, S_WeekdayShort[data->lang][wday]);
-    }
-
-    // days
     char today_holiday[24] = {0};
-    for (uint8_t day = 1; day <= days; day++) {
-        uint8_t cell = offset + day - 1;
-        uint8_t wday = (first_wday + day - 1) % 7;
-        struct Lunar_Date day_lunar;
-        char name_buf[24];
-        bool off;
-        if (data->lunar) LUNAR_SolarToLunar(&day_lunar, year, month, day);
-        const char* name = S_GetHoliday(data, year, month, day, wday, data->lunar ? &day_lunar : NULL, name_buf, &off);
-        if (name && day == tm->tm_mday) snprintf(today_holiday, sizeof(today_holiday), "%s", name);
-        uint16_t color = (wday == 0 || wday == 6 || off) ? GFX_RED : GFX_BLACK;
-        if (day == tm->tm_mday) color = GFX_WHITE;
-        snprintf(buf, sizeof(buf), "%d", day);
-        S_TextCentered(gfx, col_x + (cell % 7) * col_w + col_w / 2, row_cy + (cell / 7) * row_h + 6, font_ui_b16, color,
-                       buf);
-    }
+    char buf[24];
 
-    // next holiday, under the grid
+    S_DrawCalendarTodayMarker(gfx, tm, col_x, col_w, row_cy, row_h, offset, six_rows);
+    S_DrawCalendarWeekHeader(gfx, data, col_x, col_w, grid_w, head_h, zh);
+    S_DrawCalendarDays(gfx, tm, Lunar, data, year, month,
+                       col_x, col_w, row_cy, row_h, offset, first_wday, days, today_holiday);
+    S_DrawCalendarNextHoliday(gfx, data, year, month, tm, grid_w, info_font);
+    S_DrawCalendarInfoPanelLines(gfx, data, grid_w, W);
+
+    S_DrawCalendarBattery(gfx, data, W, grid_w, buf);
+    S_DrawCalendarYear(gfx, data, Lunar, panel_cx, zh, info_font, W, grid_w, year, buf);
     {
-        const char* next = S_NextHoliday(data, year, month, tm->tm_mday, tm->tm_wday);
-        GFX_setFont(gfx, info_font);
-        if (GFX_getUTF8Width(gfx, next) > grid_w - 4) {  // too long: drop the label before the date
-            const char* colon = strchr(next, ':');
-            if (colon) next = colon + 2;
-        }
-        S_TextCentered(gfx, grid_w / 2, 123, info_font, GFX_BLACK, next);
+        int16_t month_y = data->lunar ? 72 : 81;
+        S_DrawCalendarMonth(gfx, data, Lunar, panel_cx, zh, info_font, W, grid_w, month, month_y, buf);
     }
-
-    // info panel
-    GFX_drawFastVLine(gfx, grid_w, 0, data->width, GFX_BLACK);
-    GFX_drawFastHLine(gfx, grid_w, 18, W - grid_w, GFX_BLACK);
-    GFX_drawFastHLine(gfx, grid_w, 54, W - grid_w, GFX_BLACK);
-    GFX_drawFastHLine(gfx, grid_w, 95, W - grid_w, GFX_BLACK);
-
-    // battery
-    {
-        const int16_t iw = 18, ih = 9, ix = W - 8 - iw, iy = 5;
-        uint8_t level = batt_cal(data->voltage);
-        GFX_drawRect(gfx, ix, iy, iw, ih, GFX_BLACK);
-        GFX_fillRect(gfx, ix + iw, iy + 3, 2, 3, GFX_BLACK);
-        GFX_fillRect(gfx, ix + 2, iy + 2, (iw - 4) * level / 100, ih - 4, GFX_BLACK);
-        snprintf(buf, sizeof(buf), "%d.%dV", data->voltage / 1000, (data->voltage % 1000) / 100);
-        S_TextRight(gfx, ix - 4, 14, font_ui_r13, GFX_BLACK, buf);
-        // room temperature, left of the voltage (only if it fits beside it)
-        if (data->temperature > -40 && data->temperature < 85) {
-            int16_t vw = GFX_getUTF8Width(gfx, buf);
-            snprintf(buf, sizeof(buf), "%d°C", data->temperature);
-            if (ix - 4 - vw - 6 - GFX_getUTF8Width(gfx, buf) > grid_w)
-                S_TextRight(gfx, ix - 4 - vw - 6, 14, font_ui_r13, GFX_BLACK, buf);
-        }
-    }
-
-    // year
-    snprintf(buf, sizeof(buf), "%d", year);
-    S_TextCentered(gfx, panel_cx, data->lunar ? 34 : 42, font_ui_b16, GFX_RED, buf);
-    if (data->lunar) {
-        if (zh)
-            snprintf(buf, sizeof(buf), "%s%s年 [%s]", Lunar_StemStrig[LUNAR_GetStem(Lunar)],
-                     Lunar_BranchStrig[LUNAR_GetBranch(Lunar)], Lunar_ZodiacString[LUNAR_GetZodiac(Lunar)]);
-        else if (IS_VI(data)) {
-            snprintf(buf, sizeof(buf), "Năm %s %s", S_Stem[LUNAR_GetStem(Lunar)], S_Branch[LUNAR_GetBranch(Lunar)]);
-            GFX_setFont(gfx, info_font);
-            if (GFX_getUTF8Width(gfx, buf) > W - grid_w - 5)  // the longest names only fit without the prefix
-                snprintf(buf, sizeof(buf), "%s %s", S_Stem[LUNAR_GetStem(Lunar)], S_Branch[LUNAR_GetBranch(Lunar)]);
-        } else
-            snprintf(buf, sizeof(buf), "%s year", S_Zodiac[LUNAR_GetZodiac(Lunar)]);
-        S_TextCentered(gfx, panel_cx, 50, info_font, GFX_BLACK, buf);
-    }
-
-    // month
-    int16_t month_y = data->lunar ? 72 : 81;
-    if (zh) {
-        // digits and the month character come from different fonts
-        snprintf(buf, sizeof(buf), "%d", month);
-        GFX_setFont(gfx, font_ui_b16);
-        int16_t dw = GFX_getUTF8Width(gfx, buf);
-        GFX_setFont(gfx, u8g2_font_wqy12_t_lunar);
-        int16_t x = panel_cx - (dw + 2 + GFX_getUTF8Width(gfx, "月")) / 2;
-        S_Text(gfx, x, month_y, font_ui_b16, GFX_RED, buf);
-        S_Text(gfx, x + dw + 2, month_y, u8g2_font_wqy12_t_lunar, GFX_RED, "月");
-    } else {
-        if (IS_VI(data))
-            snprintf(buf, sizeof(buf), "Tháng %d", month);
-        else
-            snprintf(buf, sizeof(buf), "%s", S_Month[month - 1]);
-        // "September" in bold does not fit the narrower panel: drop to the smaller font
-        const uint8_t* month_font = font_ui_b16;
-        GFX_setFont(gfx, month_font);
-        if (GFX_getUTF8Width(gfx, buf) > W - grid_w - 4) month_font = font_ui_r13;
-        S_TextCentered(gfx, panel_cx, month_y, month_font, GFX_RED, buf);
-    }
-    if (data->lunar) {
-        if (zh)
-            snprintf(buf, sizeof(buf), "%s%s%s", Lunar_MonthLeapString[Lunar->IsLeap], Lunar_MonthString[Lunar->Month],
-                     Lunar_DateString[Lunar->Date]);
-        else
-            snprintf(buf, sizeof(buf), "%s %02d/%02d",
-                     IS_VI(data) ? (Lunar->IsLeap ? "Nhuận" : "Âm lịch") : (Lunar->IsLeap ? "Leap" : "Lunar"),
-                     Lunar->Date, Lunar->Month);
-        S_TextCentered(gfx, panel_cx, 90, info_font, GFX_BLACK, buf);
-    }
-
-    // week number, device id
-    uint8_t week = GetWeekOfYear(tm->tm_year, tm->tm_mon, tm->tm_mday, tm->tm_wday);
-    if (zh)
-        snprintf(buf, sizeof(buf), "%d周", week);
-    else
-        snprintf(buf, sizeof(buf), "%s %d", IS_VI(data) ? "Tuần" : "Week", week);
-    S_TextCentered(gfx, panel_cx, 109, info_font, GFX_RED, buf);
-    // today's holiday takes the place of the device id
-    if (today_holiday[0])
-        S_TextCentered(gfx, panel_cx, 123, info_font, GFX_RED, today_holiday);
-    else
-        S_TextCentered(gfx, panel_cx, 123, font_ui_r13, GFX_BLACK, S_ShortId(data));
+    S_DrawCalendarWeekNumber(gfx, data, zh, tm, panel_cx, info_font, buf, today_holiday);
 }
 
 // Clock, portrait 128x250: hour over minute, weekday and date below.
