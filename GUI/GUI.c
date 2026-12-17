@@ -1085,26 +1085,52 @@ static void S_DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar
     S_DrawCalendarWeekNumber(gfx, data, zh, tm, panel_cx, info_font, buf, today_holiday);
 }
 
-// Clock, portrait 128x250: hour over minute, weekday and date below.
-static void S_DrawClockH(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data, bool twelve) {
-    const int16_t cx = data->width / 2;
+// Battery voltage, top-right corner of the clock face.
+static void S_DrawClockBattery(Adafruit_GFX* gfx, gui_data_t* data) {
     char buf[24];
-
     snprintf(buf, sizeof(buf), "%d.%dV", data->voltage / 1000, (data->voltage % 1000) / 100);
     S_TextRight(gfx, data->width - 5, 16, font_ui_r13, GFX_BLACK, buf);
+}
 
+// Hour digits, AM/PM label (12-hour only), and the red divider line below them.
+static void S_DrawClockHour(Adafruit_GFX* gfx, int16_t cx, tm_t* tm, bool twelve) {
+    char buf[24];
     snprintf(buf, sizeof(buf), "%02d", ClockHour(tm, twelve));
     S_TextCentered(gfx, cx, 100, font_ui_digits, GFX_RED, buf);
     if (twelve)  // AM/PM label under the hour; the divider moves down to stay clear of it
         S_TextCentered(gfx, cx, 112, font_ui_b20, GFX_RED, tm->tm_hour >= 12 ? "PM" : "AM");
     GFX_drawFastHLine(gfx, cx - 28, twelve ? 140 : 112, 56, GFX_RED);
+}
+
+// Minute digits below the divider.
+static void S_DrawClockMinutes(Adafruit_GFX* gfx, int16_t cx, tm_t* tm) {
+    char buf[24];
     snprintf(buf, sizeof(buf), "%02d", tm->tm_min);
     S_TextCentered(gfx, cx, 194, font_ui_digits, GFX_BLACK, buf);
+}
 
+// Weekday name below the minutes.
+static void S_DrawClockWeekday(Adafruit_GFX* gfx, int16_t cx, tm_t* tm, gui_data_t* data) {
     S_TextCentered(gfx, cx, 220, IS_ZH(data) ? u8g2_font_wqy12_t_lunar : font_ui_b22, GFX_RED,
                    S_Weekday[data->lang][tm->tm_wday]);
+}
+
+// Date line at the bottom of the clock face.
+static void S_DrawClockDate(Adafruit_GFX* gfx, int16_t cx, tm_t* tm) {
+    char buf[24];
     snprintf(buf, sizeof(buf), "%02d/%02d/%d", tm->tm_mday, tm->tm_mon + 1, tm->tm_year + YEAR0);
     S_TextCentered(gfx, cx, 245, font_ui_b20, GFX_BLACK, buf);
+}
+
+// Clock, portrait 128x250: hour over minute, weekday and date below.
+static void S_DrawClockH(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data, bool twelve) {
+    const int16_t cx = data->width / 2;
+
+    S_DrawClockBattery(gfx, data);
+    S_DrawClockHour(gfx, cx, tm, twelve);
+    S_DrawClockMinutes(gfx, cx, tm);
+    S_DrawClockWeekday(gfx, cx, tm, data);
+    S_DrawClockDate(gfx, cx, tm);
 }
 
 static void S_DrawClock(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data) {
