@@ -179,7 +179,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
             const wchar_t* modeText = (g_display_mode == MODE_CLOCK)      ? L"Clock Mode (24h)"
                                       : (g_display_mode == MODE_CLOCK_12H)  ? L"Clock Mode (12h)"
                                       : (g_display_mode == MODE_CALENDAR_LUNAR) ? L"Calendar Mode (Lunar)"
-                                                                               : L"Calendar Mode";
+                                                                               : (g_display_mode == MODE_CUSTOM) ? L"Custom Mode"
+                                 : L"Calendar Mode";
             SetTextColor(hdc, RGB(50, 50, 50));
             SetBkMode(hdc, TRANSPARENT);
 
@@ -196,7 +197,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
             TextOutW(hdc, modeCenteredX, drawY, modeText, wcslen(modeText));
 
             // Draw help text below the bitmap
-            const wchar_t helpText[] = L"Space - Toggle Calendar/Lunar | Shift - Toggle 24h/12h Clock | R - Toggle Color | W - Week Start | Arrow Keys - Adjust Date/Month";
+            const wchar_t helpText[] = L"Z - Custom Mode | Space - Toggle Calendar/Lunar | Shift - Toggle 24h/12h Clock | R - Toggle Color | W - Week Start | Arrow Keys - Adjust Date/Month";
             int helpTextY = drawY + BITMAP_HEIGHT * scale + 5;
             SetTextColor(hdc, RGB(80, 80, 80));
 
@@ -242,6 +243,11 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) 
         }
 
         case WM_KEYDOWN:
+            // Z: switch to custom clock mode
+            if (wParam == 'Z') {
+                g_display_mode = MODE_CUSTOM;
+                InvalidateRect(hwnd, NULL, TRUE);
+            }
             // Spacebar: cycle MODE_CALENDAR <-> MODE_CALENDAR_LUNAR
             if (wParam == VK_SPACE) {
                 if (g_display_mode == MODE_CALENDAR)

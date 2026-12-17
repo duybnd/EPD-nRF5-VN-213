@@ -1247,6 +1247,16 @@ static void S_DrawRandom(Adafruit_GFX* gfx, gui_data_t* data) {
 #define CUSTOM_ITEM_JIEQI   11   // solar term countdown
 #define CUSTOM_ITEM_TEXT    12   // static text label (utext + ufont)
 #define CUSTOM_ITEM_QUOTE   13   // quote text
+// Small-panel calendar draw items (mirror S_DrawCalendar's modular helpers)
+#define CUSTOM_ITEM_CAL_TODAY_MARKER  14   // today's red circle marker
+#define CUSTOM_ITEM_CAL_WEEK_HEADER   15   // weekday header row
+#define CUSTOM_ITEM_CAL_DAYS          16   // day-number grid
+#define CUSTOM_ITEM_CAL_NEXT_HOLIDAY  17   // next-holiday line under grid
+#define CUSTOM_ITEM_CAL_INFO_LINES    18   // info-panel divider lines
+#define CUSTOM_ITEM_CAL_BATTERY       19   // battery + voltage (+ temperature)
+#define CUSTOM_ITEM_CAL_YEAR          20   // year (+ lunar stem/branch/zodiac)
+#define CUSTOM_ITEM_CAL_MONTH         21   // month (+ lunar month/date)
+#define CUSTOM_ITEM_CAL_WEEK_NUMBER   22   // week number + device id / holiday
 
 /* Forward declarations for modular components used by the JSON renderer. */
 static void Comp_Text(Adafruit_GFX* gfx, int16_t x, int16_t y, uint8_t align, const uint8_t* font,
@@ -1365,6 +1375,17 @@ static void jv_free(jv_t* v);
 static char* load_file_text(const char* path);
 static const uint8_t* json_font(const char* name);
 
+// Forward declarations for small-panel calendar draw items used in custom_draw_item
+static void Comp_CalendarTodayMarker(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data);
+static void Comp_CalendarWeekHeader(Adafruit_GFX* gfx, gui_data_t* data);
+static void Comp_CalendarDays(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data);
+static void Comp_CalendarNextHoliday(Adafruit_GFX* gfx, gui_data_t* data, tm_t* tm);
+static void Comp_CalendarInfoPanelLines(Adafruit_GFX* gfx, gui_data_t* data);
+static void Comp_CalendarBattery(Adafruit_GFX* gfx, gui_data_t* data);
+static void Comp_CalendarYear(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data);
+static void Comp_CalendarMonth(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data);
+static void Comp_CalendarWeekNumber(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data);
+
 static void custom_draw_item(Adafruit_GFX* gfx, jv_t* it, tm_t* tm, struct Lunar_Date* Lunar,
                              gui_data_t* data, const char* shortssid) {
     if (!it || it->type != JV_OBJ) return;
@@ -1446,6 +1467,34 @@ static void custom_draw_item(Adafruit_GFX* gfx, jv_t* it, tm_t* tm, struct Lunar
 
         case CUSTOM_ITEM_JIEQI:
             Comp_Jieqi(gfx, x, y, tm, data, shortssid);
+            break;
+
+        case CUSTOM_ITEM_CAL_TODAY_MARKER:
+            Comp_CalendarTodayMarker(gfx, tm, data);
+            break;
+        case CUSTOM_ITEM_CAL_WEEK_HEADER:
+            Comp_CalendarWeekHeader(gfx, data);
+            break;
+        case CUSTOM_ITEM_CAL_DAYS:
+            Comp_CalendarDays(gfx, tm, Lunar, data);
+            break;
+        case CUSTOM_ITEM_CAL_NEXT_HOLIDAY:
+            Comp_CalendarNextHoliday(gfx, data, tm);
+            break;
+        case CUSTOM_ITEM_CAL_INFO_LINES:
+            Comp_CalendarInfoPanelLines(gfx, data);
+            break;
+        case CUSTOM_ITEM_CAL_BATTERY:
+            Comp_CalendarBattery(gfx, data);
+            break;
+        case CUSTOM_ITEM_CAL_YEAR:
+            Comp_CalendarYear(gfx, tm, Lunar, data);
+            break;
+        case CUSTOM_ITEM_CAL_MONTH:
+            Comp_CalendarMonth(gfx, tm, Lunar, data);
+            break;
+        case CUSTOM_ITEM_CAL_WEEK_NUMBER:
+            Comp_CalendarWeekNumber(gfx, tm, data);
             break;
 
         default:
@@ -1596,6 +1645,95 @@ static void Comp_Jieqi(Adafruit_GFX* gfx, int16_t x, int16_t y, tm_t* tm, gui_da
             GFX_printf(gfx, "%s", buf);
         }
     }
+}
+
+// Shared buffer for today's holiday name between Comp_CalendarDays and Comp_CalendarWeekNumber
+static char g_calendar_today_holiday[24] = {0};
+
+// --- Small-panel calendar component functions (mirror S_DrawCalendar draw items) ---
+
+static void Comp_CalendarTodayMarker(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data) {
+    const int16_t col_w = 24, col_x = 2;
+    uint16_t year = tm->tm_year + YEAR0;
+    uint8_t month = tm->tm_mon + 1;
+    uint8_t first_wday = get_first_day_week(year, month);
+    uint8_t offset = (first_wday - data->week_start + 7) % 7;
+    uint8_t days = thisMonthMaxDays(year, month);
+    bool six_rows = offset + days > 35;
+    const int16_t row_h = six_rows ? 15 : 18, row_cy = six_rows ? 24 : 25;
+    S_DrawCalendarTodayMarker(gfx, tm, col_x, col_w, row_cy, row_h, offset, six_rows);
+}
+
+static void Comp_CalendarWeekHeader(Adafruit_GFX* gfx, gui_data_t* data) {
+    const int16_t grid_w = 172, col_w = 24, col_x = 2, head_h = 16;
+    bool zh = IS_ZH(data);
+    S_DrawCalendarWeekHeader(gfx, data, col_x, col_w, grid_w, head_h, zh);
+}
+
+static void Comp_CalendarDays(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
+    const int16_t col_w = 24, col_x = 2;
+    uint16_t year = tm->tm_year + YEAR0;
+    uint8_t month = tm->tm_mon + 1;
+    uint8_t first_wday = get_first_day_week(year, month);
+    uint8_t offset = (first_wday - data->week_start + 7) % 7;
+    uint8_t days = thisMonthMaxDays(year, month);
+    bool six_rows = offset + days > 35;
+    const int16_t row_h = six_rows ? 15 : 18, row_cy = six_rows ? 24 : 25;
+    S_DrawCalendarDays(gfx, tm, Lunar, data, year, month,
+                       col_x, col_w, row_cy, row_h, offset, first_wday, days, g_calendar_today_holiday);
+}
+
+static void Comp_CalendarNextHoliday(Adafruit_GFX* gfx, gui_data_t* data, tm_t* tm) {
+    const int16_t grid_w = 172;
+    uint16_t year = tm->tm_year + YEAR0;
+    uint8_t month = tm->tm_mon + 1;
+    bool zh = IS_ZH(data);
+    const uint8_t* info_font = zh ? u8g2_font_wqy9_t_lunar : font_ui_r13;
+    S_DrawCalendarNextHoliday(gfx, data, year, month, tm, grid_w, info_font);
+}
+
+static void Comp_CalendarInfoPanelLines(Adafruit_GFX* gfx, gui_data_t* data) {
+    const int16_t grid_w = 172;
+    const int16_t W = data->height;
+    S_DrawCalendarInfoPanelLines(gfx, data, grid_w, W);
+}
+
+static void Comp_CalendarBattery(Adafruit_GFX* gfx, gui_data_t* data) {
+    const int16_t grid_w = 172;
+    const int16_t W = data->height;
+    char buf[24];
+    S_DrawCalendarBattery(gfx, data, W, grid_w, buf);
+}
+
+static void Comp_CalendarYear(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
+    const int16_t grid_w = 172;
+    const int16_t W = data->height;
+    const int16_t panel_cx = (grid_w + data->height) / 2;
+    uint16_t year = tm->tm_year + YEAR0;
+    bool zh = IS_ZH(data);
+    const uint8_t* info_font = zh ? u8g2_font_wqy9_t_lunar : font_ui_r13;
+    char buf[24];
+    S_DrawCalendarYear(gfx, data, Lunar, panel_cx, zh, info_font, W, grid_w, year, buf);
+}
+
+static void Comp_CalendarMonth(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
+    const int16_t grid_w = 172;
+    const int16_t W = data->height;
+    const int16_t panel_cx = (grid_w + data->height) / 2;
+    uint8_t month = tm->tm_mon + 1;
+    bool zh = IS_ZH(data);
+    const uint8_t* info_font = zh ? u8g2_font_wqy9_t_lunar : font_ui_r13;
+    int16_t month_y = data->lunar ? 72 : 81;
+    char buf[24];
+    S_DrawCalendarMonth(gfx, data, Lunar, panel_cx, zh, info_font, W, grid_w, month, month_y, buf);
+}
+
+static void Comp_CalendarWeekNumber(Adafruit_GFX* gfx, tm_t* tm, gui_data_t* data) {
+    const int16_t panel_cx = (172 + data->height) / 2;
+    bool zh = IS_ZH(data);
+    const uint8_t* info_font = zh ? u8g2_font_wqy9_t_lunar : font_ui_r13;
+    char buf[24];
+    S_DrawCalendarWeekNumber(gfx, data, zh, tm, panel_cx, info_font, buf, g_calendar_today_holiday);
 }
 
 static jv_t json_parse_value(jp_t* p) {
@@ -1780,6 +1918,7 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
     LUNAR_SetCalendar(small && IS_VI(data));
     if (small) {
         // The panel is portrait; the calendar is drawn landscape.
+        // MODE_CUSTOM draws the same S_DrawCalendar face, so it needs landscape too.
         if (data->mode == MODE_CALENDAR || data->mode == MODE_CALENDAR_LUNAR || data->mode == MODE_CLOCK_12H || data->mode == MODE_CUSTOM || data->mode == MODE_RANDOM)
             GFX_setRotation(&gfx, data->flip ? GFX_ROTATE_90 : GFX_ROTATE_270);
         else
