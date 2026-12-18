@@ -14,7 +14,7 @@
     GFX_printf(gfx, __VA_ARGS__);
 
 // height to use larger layout
-#define large_layout(data) ((data)->height >= 400)
+#define large_layout(data) 0
 
 typedef struct {
     uint8_t month;
@@ -111,28 +111,6 @@ static bool GetFestival(uint16_t year, uint8_t mon, uint8_t day, uint8_t week, s
     return false;
 }
 
-static void DrawTimeSyncTip(Adafruit_GFX* gfx, gui_data_t* data) {
-    const char* title = "SYNC TIME!";
-    const char* url = "https://tsl0922.github.io/EPD-nRF5";
-
-    GFX_setFont(gfx, font_ui_r14);
-
-    int16_t fh = GFX_getFontHeight(gfx);
-    int16_t box_w = GFX_getUTF8Width(gfx, url) + 20;
-    int16_t box_h = fh * 2 + 20;
-    int16_t box_x = (data->width - box_w) / 2;
-    int16_t box_y = data->height / 2 - box_h / 2;
-
-    GFX_fillRect(gfx, box_x, box_y, box_w, box_h, GFX_WHITE);
-    GFX_drawRoundRect(gfx, box_x, box_y, box_w, box_h, 5, GFX_BLACK);
-    GFX_setTextColor(gfx, GFX_RED, GFX_WHITE);
-    GFX_setCursor(gfx, box_x + (box_w - GFX_getUTF8Width(gfx, title)) / 2, box_y + 5 + fh);
-    GFX_printf(gfx, title);
-    GFX_setTextColor(gfx, GFX_BLACK, GFX_WHITE);
-    GFX_setCursor(gfx, box_x + 10, box_y + box_h - GFX_getFontAscent(gfx));
-    GFX_printf(gfx, url);
-}
-
 static uint8_t batt_cal(uint16_t voltage) {
     uint16_t adc_sample = (voltage * 2047) / 3600;
     if (adc_sample > 1705)
@@ -178,140 +156,6 @@ static uint8_t GetWeekOfYear(uint8_t year, uint8_t mon, uint8_t mday, uint8_t wd
     return week;
 }
 
-static void DrawDateHeader(Adafruit_GFX* gfx, int16_t x, int16_t y, tm_t* tm, struct Lunar_Date* Lunar,
-                           gui_data_t* data) {
-    GFX_setCursor(gfx, x, y - 2);
-    GFX_printf_styled(gfx, GFX_RED, GFX_WHITE, u8g2_font_helvB18_tn, "%d", tm->tm_year + YEAR0);
-    GFX_printf_styled(gfx, GFX_BLACK, GFX_WHITE, u8g2_font_helvB18_tn, " ");
-    GFX_printf_styled(gfx, GFX_RED, GFX_WHITE, u8g2_font_helvB18_tn, "%d", tm->tm_mon + 1);
-    GFX_printf_styled(gfx, GFX_BLACK, GFX_WHITE, u8g2_font_helvB18_tn, " ");
-
-    int16_t tx = gfx->tx;
-    int16_t ty = y;
-
-    GFX_setFont(gfx, font_ui_r13);
-    GFX_setCursor(gfx, tx, ty);
-    if (Lunar->IsLeap) GFX_printf(gfx, " ");
-    GFX_printf(gfx, "%s%s%s", Lunar_MonthLeapString[Lunar->IsLeap], Lunar_MonthString[Lunar->Month],
-               Lunar_DateString[Lunar->Date]);
-    GFX_setTextColor(gfx, GFX_RED, GFX_WHITE);
-    GFX_printf(gfx, " [%d week]", GetWeekOfYear(tm->tm_year, tm->tm_mon, tm->tm_mday, tm->tm_wday));
-
-    GFX_setCursor(gfx, tx, ty - 14);
-    GFX_setTextColor(gfx, GFX_BLACK, GFX_WHITE);
-    GFX_printf(gfx, " %s%s ", Lunar_StemStrig[LUNAR_GetStem(Lunar)], Lunar_BranchStrig[LUNAR_GetBranch(Lunar)]);
-    GFX_setTextColor(gfx, GFX_RED, GFX_WHITE);
-    GFX_printf(gfx, " [%s]", Lunar_ZodiacString[LUNAR_GetZodiac(Lunar)]);
-
-    GFX_setTextColor(gfx, GFX_BLACK, GFX_WHITE);
-    DrawBattery(gfx, data->width - 10 - 2, large_layout(data) ? 16 : 6, 20, data->voltage);
-    GFX_setCursor(gfx, data->width - GFX_getUTF8Width(gfx, data->ssid) - 10, y);
-    GFX_printf(gfx, "%s", data->ssid);
-}
-
-static void DrawWeekHeader(Adafruit_GFX* gfx, int16_t x, int16_t y, gui_data_t* data) {
-    GFX_setFont(gfx, font_ui_r14);
-    uint8_t w = (data->width - 2 * x) / 7;
-    uint8_t h = large_layout(data) ? 32 : 24;
-    uint8_t r = (data->width - 2 * x) % 7;
-    uint8_t fh = (h - GFX_getFontHeight(gfx)) / 2 + GFX_getFontAscent(gfx) + 1;
-    int16_t cw = GFX_getUTF8Width(gfx, Lunar_DayString[0]);
-    for (int i = 0; i < 7; i++) {
-        uint8_t day = (data->week_start + i) % 7;
-        uint16_t bg = (day == 0 || day == 6) ? GFX_RED : GFX_BLACK;
-        GFX_fillRect(gfx, x + i * w, y, i == 6 ? (w + r) : w, h, bg);
-        GFX_setTextColor(gfx, GFX_WHITE, bg);
-        GFX_setCursor(gfx, x + (w - cw) / 2 + i * w, y + fh);
-        GFX_printf(gfx, "%s", Lunar_DayString[day]);
-    }
-}
-
-static void DrawMonthDays(Adafruit_GFX* gfx, int16_t x, int16_t y, tm_t* tm, struct Lunar_Date* Lunar,
-                          gui_data_t* data) {
-    uint8_t firstDayWeek = get_first_day_week(tm->tm_year + YEAR0, tm->tm_mon + 1);
-    int8_t adjustedFirstDay = (firstDayWeek - data->week_start + 7) % 7;
-    uint8_t monthMaxDays = thisMonthMaxDays(tm->tm_year + YEAR0, tm->tm_mon + 1);
-    uint8_t monthDayRows = 1 + (monthMaxDays - (7 - adjustedFirstDay) + 6) / 7;
-
-    int16_t bw = (data->width - x - 10) / 7;
-    int16_t bh = (data->height - y - 10) / monthDayRows;
-    bool large = large_layout(data);
-
-    if (large) {
-        for (uint8_t i = 1; i < monthDayRows; i++)
-            GFX_drawDottedLine(gfx, x, y + i * bh, x + 7 * bw - 1, y + i * bh, GFX_BLACK, 1, 5);
-        for (uint8_t i = 1; i < 7; i++)
-            GFX_drawDottedLine(gfx, x + i * bw, y, x + i * bw, y + monthDayRows * bh - 1, GFX_BLACK, 1, 5);
-    }
-
-    for (uint8_t i = 0; i < monthMaxDays; i++) {
-        uint16_t year = tm->tm_year + YEAR0;
-        uint8_t month = tm->tm_mon + 1;
-        uint8_t day = i + 1;
-
-        int16_t actualWeek = (firstDayWeek + i) % 7;
-        int16_t displayWeek = (adjustedFirstDay + i) % 7;
-        bool weekend = (actualWeek == 0) || (actualWeek == 6);
-
-        LUNAR_SolarToLunar(Lunar, year, month, day);
-
-        int16_t cr = large ? 15 : 11;
-        if (monthDayRows > 5) cr -= 1;  // reduce circle height for 6 week rows
-        int16_t bx = x + (bw - 2 * cr) / 2 + displayWeek * bw;
-        int16_t by = y + (bh - 2 * cr) / 2 + (i + adjustedFirstDay) / 7 * bh + 3;
-
-        if (day == tm->tm_mday) {
-            GFX_fillCircle(gfx, bx + cr, by + cr - 3, 2 * cr, GFX_RED);
-            GFX_setTextColor(gfx, GFX_WHITE, GFX_RED);
-        } else {
-            GFX_setTextColor(gfx, weekend ? GFX_RED : GFX_BLACK, GFX_WHITE);
-        }
-
-        char buf[10] = {0};
-        snprintf(buf, sizeof(buf), "%d", day);
-        GFX_setFont(gfx, large ? u8g2_font_helvB18_tn : u8g2_font_helvB14_tn);
-        GFX_setCursor(gfx, bx + (2 * cr - GFX_getUTF8Width(gfx, buf)) / 2, by - (cr - GFX_getFontHeight(gfx)) - 1);
-        GFX_printf(gfx, "%s", buf);
-
-        GFX_setFont(gfx, font_ui_r13);
-        GFX_setFontMode(gfx, 1);  // transparent
-        if (GetFestival(year, month, day, actualWeek, Lunar, buf)) {
-            if (day != tm->tm_mday) GFX_setTextColor(gfx, GFX_RED, GFX_WHITE);
-        } else {
-            if (Lunar->Date == 1)
-                snprintf(buf, sizeof(buf), "%s%s", Lunar_MonthLeapString[Lunar->IsLeap],
-                         Lunar_MonthString[Lunar->Month]);
-            else
-                snprintf(buf, sizeof(buf), "%s", Lunar_DateString[Lunar->Date]);
-        }
-        GFX_setCursor(gfx, bx + (2 * cr - GFX_getUTF8Width(gfx, buf)) / 2 + 1,
-                      gfx->ty + GFX_getFontHeight(gfx) + (large ? 5 : 3));
-        GFX_printf(gfx, "%s", buf);
-
-        bool work = false;
-        if (year == HOLIDAY_YEAR && GetHoliday(month, day, &work)) {
-            if (day == tm->tm_mday) {
-                uint16_t rx = bx + (large ? 36 : 27);
-                uint16_t ry = by - 2;
-                uint8_t cr = large ? 10 : 8;
-                GFX_fillCircle(gfx, rx, ry, cr, GFX_WHITE);
-                GFX_drawCircle(gfx, rx, ry, cr, GFX_RED);
-            }
-            GFX_setFont(gfx, font_ui_r13);
-            GFX_setTextColor(gfx, work ? GFX_BLACK : GFX_RED, GFX_WHITE);
-            GFX_setCursor(gfx, bx + (large ? 31 : 22), by + 3);
-            GFX_printf(gfx, "%s", work ? "Work" : "Off");
-        }
-    }
-}
-
-static void DrawCalendar(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
-    bool large = large_layout(data);
-    DrawDateHeader(gfx, 10, large ? 38 : 28, tm, Lunar, data);
-    DrawWeekHeader(gfx, 10, large ? 44 : 32, data);
-    DrawMonthDays(gfx, 10, large ? 84 : 64, tm, Lunar, data);
-}
-
 // clang-format off
 /* Routine to Draw Large 7-Segment formated number
    Contributed by William Zaggle.
@@ -351,95 +195,7 @@ static uint8_t ClockHour(tm_t* tm, bool twelve) {
     return hour ? hour : 12;
 }
 
-static void DrawTime(Adafruit_GFX* gfx, tm_t* tm, int16_t x, int16_t y, uint16_t cS, uint16_t nD, bool twelve) {
-    Draw7Number(gfx, ClockHour(tm, twelve), x, y, cS, GFX_BLACK, GFX_WHITE, nD);
-    x += (nD * (11 * cS + 2) - 2 * cS) + 2 * cS;
-    GFX_fillRect(gfx, x, y + 4.5 * cS + 1, 2 * cS, 2 * cS, GFX_BLACK);
-    GFX_fillRect(gfx, x, y + 13.5 * cS + 3, 2 * cS, 2 * cS, GFX_BLACK);
-    x += 4 * cS;
-    Draw7Number(gfx, tm->tm_min, x, y, cS, GFX_BLACK, GFX_WHITE, nD);
-}
-
 static const char* L_WdayShort(gui_data_t* data, uint8_t wday);
-
-static void DrawClockH(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data, bool twelve) {
-    uint8_t padding = large_layout(data) ? 100 : 40;
-    GFX_setCursor(gfx, padding, 36);
-    GFX_printf_styled(gfx, GFX_RED, GFX_WHITE, u8g2_font_helvB18_tn, "%d", tm->tm_year + YEAR0);
-    GFX_printf_styled(gfx, GFX_BLACK, GFX_WHITE, u8g2_font_helvB18_tn, " ");
-    GFX_printf_styled(gfx, GFX_RED, GFX_WHITE, u8g2_font_helvB18_tn, "%02d", tm->tm_mon + 1);
-    GFX_printf_styled(gfx, GFX_BLACK, GFX_WHITE, u8g2_font_helvB18_tn, " ");
-    GFX_printf_styled(gfx, GFX_RED, GFX_WHITE, u8g2_font_helvB18_tn, "%02d", tm->tm_mday);
-    GFX_printf_styled(gfx, GFX_BLACK, GFX_WHITE, u8g2_font_helvB18_tn, " ");
-
-    GFX_setCursor(gfx, padding, 58);
-    GFX_setFont(gfx, font_ui_r14);
-    GFX_printf(gfx, "%s", L_WdayShort(data, tm->tm_wday));
-    GFX_setCursor(gfx, 138, 58);
-    GFX_printf(gfx, "%s%s%s", Lunar_MonthLeapString[Lunar->IsLeap], Lunar_MonthString[Lunar->Month],
-               Lunar_DateString[Lunar->Date]);
-
-    DrawBattery(gfx, data->width - padding, 25, 20, data->voltage);
-
-    char ssid[5] = {0};
-    int16_t ssid_len = strlen(data->ssid);
-    int16_t sw = GFX_getUTF8Width(gfx, "25C[1234]");
-    memcpy(ssid, &data->ssid[ssid_len - 4], 4);
-    GFX_setCursor(gfx, data->width - padding - sw - 2, 58);
-    GFX_setFont(gfx, font_ui_r13);
-    GFX_printf(gfx, "%dC[%s]", data->temperature, ssid);
-
-    GFX_drawFastHLine(gfx, padding - 10, 68, data->width - 2 * (padding - 10), GFX_BLACK);
-
-    uint16_t cS = data->height / 45;
-    uint16_t nD = 2;
-    uint16_t time_width = 2 * (nD * (11 * cS + 2) - 2 * cS) + 4 * cS;
-    uint16_t time_height = 20 * cS + 4;
-    int16_t time_layout_w = twelve ? time_width + time_height / 2 : time_width;  // room for the AM/PM label
-    int16_t time_x = (data->width - time_layout_w) / 2;
-    int16_t time_y = (68 + (data->height - 68)) / 2 - time_height / 2;
-    DrawTime(gfx, tm, time_x, time_y, cS, nD, twelve);
-    if (twelve) {
-        // AM/PM label to the right of the minutes, sitting on the baseline of the digits
-        GFX_setCursor(gfx, time_x + time_width + 2 * cS, time_y + time_height);
-        GFX_printf_styled(gfx, GFX_RED, GFX_WHITE, u8g2_font_helvB18_tn, "%s", tm->tm_hour >= 12 ? "PM" : "AM");
-    }
-
-    GFX_drawFastHLine(gfx, padding - 10, data->height - 68, data->width - 2 * (padding - 10), GFX_BLACK);
-
-    GFX_setCursor(gfx, padding, data->height - 68 + 30);
-    GFX_setFont(gfx, font_ui_b22);
-    GFX_printf(gfx, "%s%s", Lunar_StemStrig[LUNAR_GetStem(Lunar)], Lunar_BranchStrig[LUNAR_GetBranch(Lunar)]);
-    GFX_setTextColor(gfx, GFX_RED, GFX_WHITE);
-    GFX_printf(gfx, "%s", Lunar_ZodiacString[LUNAR_GetZodiac(Lunar)]);
-    GFX_setTextColor(gfx, GFX_BLACK, GFX_WHITE);
-    GFX_printf(gfx, " ");
-
-    GFX_setCursor(gfx, padding, data->height - 68 + 30 + 20);
-    GFX_printf(gfx, "%d week", GetWeekOfYear(tm->tm_year, tm->tm_mon, tm->tm_mday, tm->tm_wday));
-
-    uint8_t day = 0;
-    uint8_t JQday = GetJieQiStr(tm->tm_year + YEAR0, tm->tm_mon + 1, tm->tm_mday, &day);
-    if (day == 0) {
-        GFX_setCursor(gfx, data->width - GFX_getUTF8Width(gfx, "Solar Term") - padding, data->height - 68 + 30);
-        GFX_setTextColor(gfx, GFX_RED, GFX_WHITE);
-        GFX_printf(gfx, "%s", JieQiStr[JQday % 24]);
-    } else {
-        GFX_setCursor(gfx, data->width - GFX_getUTF8Width(gfx, "Next Solar Term") - padding, data->height - 68 + 30);
-        GFX_printf(gfx, "Next %");
-        GFX_setTextColor(gfx, GFX_RED, GFX_WHITE);
-        GFX_printf(gfx, "%s", JieQiStr[JQday % 24]);
-        GFX_setTextColor(gfx, GFX_BLACK, GFX_WHITE);
-        char buf[15] = {0};
-        snprintf(buf, sizeof(buf), "%d days", day);
-        GFX_setCursor(gfx, data->width - GFX_getUTF8Width(gfx, buf) - padding, data->height - 68 + 30 + 20);
-        GFX_printf(gfx, buf);
-    }
-}
-
-static void DrawClock(Adafruit_GFX* gfx, tm_t* tm, struct Lunar_Date* Lunar, gui_data_t* data) {
-    DrawClockH(gfx, tm, Lunar, data, false);  // 24-hour
-}
 
 /* ----------------------------------------------------------------------
  * Faces copied from the hema213 project (MODE_CALENDAR / MODE_CLOCK).
@@ -1871,29 +1627,6 @@ void DrawGUI(gui_data_t* data, buffer_callback callback, void* callback_data) {
             continue;
         }
 
-        switch (data->mode) {
-            case MODE_CALENDAR:
-                DrawCalendar(&gfx, &tm, &Lunar, data);
-                break;
-            case MODE_CALENDAR_LUNAR:
-                DrawCalendarLunar(&gfx, &tm, &Lunar, data);
-                break;
-            case MODE_CLOCK:
-                DrawClock(&gfx, &tm, &Lunar, data);
-                break;
-            case MODE_CLOCK_12H:
-                DrawClock12H(&gfx, &tm, &Lunar, data);
-                break;
-            case MODE_CUSTOM:
-                DrawCustomClock(&gfx, &tm, &Lunar, data);
-                break;
-            default:
-                break;
-        }
-        if ((data->mode == MODE_CALENDAR || data->mode == MODE_CALENDAR_LUNAR || data->mode == MODE_CLOCK || data->mode == MODE_CLOCK_12H) &&
-            (tm.tm_year + YEAR0 == 2025 && tm.tm_mon + 1 == 1)) {
-            DrawTimeSyncTip(&gfx, data);
-        }
     } while (GFX_nextPage(&gfx, callback, callback_data));
 
     GFX_end(&gfx);
