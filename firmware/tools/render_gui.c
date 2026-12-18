@@ -80,7 +80,7 @@ int main(int argc, char** argv) {
         else if (!strcmp(a, "--card")) { int c0, c1; if (sscanf(v, "%d,%d", &c0, &c1) == 2) card = c0 + 100 * c1; i++; }
         else if (!strcmp(a, "--dice")) { sscanf(v, "%d,%d", &d0, &d1); i++; }
         else if (!strcmp(a, "--temp")) { data.temperature = atoi(v); i++; }
-        else if (!strcmp(a, "--lang")) { data.lang = !strcmp(v, "en") ? GUI_LANG_EN : !strcmp(v, "zh") ? GUI_LANG_ZH : GUI_LANG_VI; i++; }
+        else if (!strcmp(a, "--lang")) { data.lang = !strcmp(v, "en") ? GUI_LANG_EN : GUI_LANG_VI; i++; }
         else if (!strcmp(a, "--no-lunar")) data.lunar = false;
         else if (!strcmp(a, "--flip")) data.flip = true;
         else if (!strcmp(a, "--bw")) data.color = 1;

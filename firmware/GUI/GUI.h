@@ -18,7 +18,6 @@ typedef enum {
 typedef enum {
     GUI_LANG_VI = 0,
     GUI_LANG_EN = 1,
-    GUI_LANG_ZH = 2,
 } gui_lang_t;
 
 typedef struct {

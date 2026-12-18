@@ -123,7 +123,7 @@ static void epd_gui_update(void* p_event_data, uint16_t event_size) {
         .week_start = p_epd->config.week_start,
         .temperature = room_temperature(epd),
         .voltage = EPD_ReadVoltage(),
-        .lang = p_epd->config.gui_lang <= GUI_LANG_ZH ? (gui_lang_t)p_epd->config.gui_lang : GUI_LANG_VI,
+        .lang = p_epd->config.gui_lang <= GUI_LANG_EN ? (gui_lang_t)p_epd->config.gui_lang : GUI_LANG_VI,
         .lunar = p_epd->config.gui_lunar != 0 || data.mode == MODE_CALENDAR_LUNAR,
         .flip = p_epd->config.gui_flip == 1,
     };
@@ -220,13 +220,10 @@ static void epd_send_mtu(ble_epd_t* p_epd) {
 static void epd_send_caps(ble_epd_t* p_epd) {
     char buf[20] = {0};
     bool partial = p_epd->epd != NULL && p_epd->epd->drv->refresh_partial != NULL;
-    // languages in this build: bit 0 Vietnamese, bit 1 English, bit 2 Chinese
-    int langs = 0x07;
+    // languages in this build: bit 0 Vietnamese, bit 1 English
+    int langs = 0x03;
 #ifdef GUI_NO_VI
     langs &= ~0x01;
-#endif
-#ifdef GUI_NO_ZH
-    langs &= ~0x04;
 #endif
 #ifdef GUI_NO_EN
     langs &= ~0x02;
@@ -350,7 +347,7 @@ static void epd_service_on_write(ble_epd_t* p_epd, uint8_t* p_data, uint16_t len
 
         case EPD_CMD_SET_GUI:
             if (length < 3) return;
-            p_epd->config.gui_lang = p_data[1] <= GUI_LANG_ZH ? p_data[1] : GUI_LANG_VI;
+            p_epd->config.gui_lang = p_data[1] <= GUI_LANG_EN ? p_data[1] : GUI_LANG_VI;
             p_epd->config.gui_lunar = p_data[2] ? 1 : 0;
             if (length > 3) p_epd->config.gui_flip = p_data[3] ? 1 : 0;
             epd_config_write(&p_epd->config);

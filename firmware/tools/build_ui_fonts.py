@@ -23,8 +23,7 @@ VI_LOWER = (
 )
 VIETNAMESE = VI_LOWER + VI_LOWER.upper()
 
-# name, weight, pixel size, characters by build: "" every language, GUI_NO_VI Chinese + English,
-# GUI_NO_EN Chinese only (it has its own fonts for text; these then only draw digits and a few letters)
+# name, weight, pixel size, characters by build: "" every language, GUI_NO_VI English only
 ZH_INFO = " 0123456789ABCDEF.-_°CV"  # voltage, temperature, device id
 FONTS = [
     ("font_ui_r13", "regular", 13, {"": ASCII + VIETNAMESE + "°", "GUI_NO_VI": ASCII + "°", "GUI_NO_EN": ZH_INFO}),
