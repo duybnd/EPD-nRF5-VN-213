@@ -37,6 +37,10 @@
 #include "app_scheduler.h"
 #include "app_timer.h"
 #include "main.h"
+#include "EPD_monotonic_clock.h"
+#include "EPD_telemetry.h"
+#include "EPD_status.h"
+#include "EPD_external_store.h"
 #include "nrf_drv_gpiote.h"
 #include "nrf_drv_wdt.h"
 #include "nrf_log.h"
@@ -97,6 +101,8 @@ static ble_uuid_t                        m_adv_uuids[] = {{BLE_UUID_EPD_SVC, \
 
 BLE_EPD_DEF(m_epd);                                                                     /**< Structure to identify the EPD Service. */
 static uint32_t                          m_timestamp = 1735689600;                      /**< Current timestamp. */
+static uint32_t                          m_uptime_ms;
+static epd_monotonic_clock_t             m_monotonic_clock;
 APP_TIMER_DEF(m_clock_timer_id);                                                        /**< Clock timer. */
 static nrf_drv_wdt_channel_id            m_wdt_channel_id;
 static uint32_t                          m_wdt_last_feed_time = 0;
@@ -120,20 +126,29 @@ void assert_nrf_callback(uint16_t line_num, const uint8_t* p_file_name) {
 
 // return current timestamp
 uint32_t timestamp(void) { return m_timestamp; }
+uint32_t app_uptime_ms(void) { return m_uptime_ms; }
+
+static epd_elapsed_time_t clock_sample(void) {
+    epd_elapsed_time_t elapsed =
+        epd_monotonic_clock_sample(&m_monotonic_clock, app_timer_cnt_get());
+    m_timestamp += elapsed.seconds;
+    m_uptime_ms += elapsed.milliseconds;
+    return elapsed;
+}
 
 // set the timestamp
 void set_timestamp(uint32_t timestamp) {
-    app_timer_stop(m_clock_timer_id);
+    (void)clock_sample();
     m_timestamp = timestamp;
-    app_timer_start(m_clock_timer_id, CLOCK_TIMER_INTERVAL, NULL);
+    epd_monotonic_clock_rebase_wall(&m_monotonic_clock);
 }
 
 // reload the wdt channel
 void app_feed_wdt(void) {
-    if (m_timestamp - m_wdt_last_feed_time >= 30) {
+    if ((uint32_t)(m_uptime_ms - m_wdt_last_feed_time) >= 30000u) {
         NRF_LOG_DEBUG("Feed WDT\n");
         nrf_drv_wdt_channel_feed(m_wdt_channel_id);
-        m_wdt_last_feed_time = m_timestamp;
+        m_wdt_last_feed_time = m_uptime_ms;
     }
 }
 
@@ -222,8 +237,7 @@ static void ble_dfu_evt_handler(ble_dfu_t* p_dfu, ble_dfu_evt_t* p_evt) {
 static void clock_timer_timeout_handler(void* p_context) {
     UNUSED_PARAMETER(p_context);
 
-    m_timestamp++;
-
+    (void)clock_sample();
     ble_epd_on_timer(&m_epd, m_timestamp, false);
 }
 
@@ -250,6 +264,8 @@ static void timers_init(void) {
  */
 static void application_timers_start(void) {
     // Start application timers.
+    APP_ERROR_CHECK_BOOL(epd_monotonic_clock_init(
+        &m_monotonic_clock, app_timer_cnt_get(), 32768u, 24u));
     APP_ERROR_CHECK(app_timer_start(m_clock_timer_id, CLOCK_TIMER_INTERVAL, NULL));
 }
 
@@ -258,6 +274,7 @@ static void application_timers_start(void) {
  * @note This function will not return.
  */
 void sleep_mode_enter(void) {
+    epd_telemetry_sleep_entered();
     NRF_LOG_DEBUG("Entering deep sleep mode\n");
     NRF_LOG_FINAL_FLUSH();
     nrf_delay_ms(100);
@@ -430,6 +447,8 @@ static void on_ble_evt(ble_evt_t* p_ble_evt) {
         case BLE_GAP_EVT_CONNECTED:
             NRF_LOG_INFO("CONNECTED\n");
             m_conn_handle = p_ble_evt->evt.gap_evt.conn_handle;
+            epd_telemetry_connection_started();
+            epd_status_trigger(EPD_STATUS_SCENE_CONNECTED);
             break;
 
         case BLE_GAP_EVT_DISCONNECTED:
@@ -673,6 +692,7 @@ static void power_management_init(void) {
  */
 static void idle_state_handle(void) {
     app_feed_wdt();
+    epd_telemetry_radio_maintenance();
 
     if (NRF_LOG_PROCESS() == false) nrf_pwr_mgmt_run();
 }
@@ -694,13 +714,16 @@ int main(void) {
 
     // Save reset reason.
     m_resetreas = NRF_POWER->RESETREAS;
-    NRF_POWER->RESETREAS |= NRF_POWER->RESETREAS;
+    NRF_POWER->RESETREAS = m_resetreas;
     NRF_LOG_DEBUG("== RESET REASON: %d ===\n", m_resetreas);
 
     NRF_LOG_DEBUG("init..\n");
 
     // Configure WDT.
     nrf_drv_wdt_config_t config = NRF_DRV_WDT_DEAFULT_CONFIG;
+    /* E-Paper refreshes can block for several seconds. Use the InkTag
+     * 60-second reload interval and feed from monotonic uptime. */
+    config.reload_value = 60000u;
     APP_ERROR_CHECK(nrf_drv_wdt_init(&config, wdt_event_handler));
     APP_ERROR_CHECK(nrf_drv_wdt_channel_alloc(&m_wdt_channel_id));
     nrf_drv_wdt_enable();
@@ -719,11 +742,19 @@ int main(void) {
     services_init();
     advertising_init();
     conn_params_init();
+#if defined(EPD_BOARD_NRF52811_AESL)
+    (void)epd_external_store_init();
+#endif
 
     NRF_LOG_DEBUG("start..\n");
 
     // Start execution.
     application_timers_start();
+    epd_telemetry_init(
+        EPD_TELEMETRY_CONNECTION_SESSIONS |
+            EPD_TELEMETRY_RADIO_MAINTENANCE |
+            EPD_TELEMETRY_SLEEP_ENTRIES,
+        app_uptime_ms());
 
     advertising_start();
 

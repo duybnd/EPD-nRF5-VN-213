@@ -1,4 +1,0 @@
-# Build Instructions
-- NEVER run build commands in VS Code - this project is built in Visual Studio 2022
-- Do NOT run dotnet build, msbuild, or any compilation commands
-- Only modify code files, do not attempt to verify builds

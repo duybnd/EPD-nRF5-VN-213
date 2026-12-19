@@ -4,9 +4,6 @@ let startTime, msgIndex;
 let canvas, ctx, textDecoder;
 let paintManager, cropManager;
 let rleSupport, debugMode;
-let partialRefresh = false; // firmware refreshes the clock without flashing
-let guiOptionsSupport = false; // firmware has display language / lunar options
-let randomSupport = false; // firmware has the random mode
 
 const EpdCmd = {
   SET_PINS: 0x00,
@@ -18,8 +15,6 @@ const EpdCmd = {
   SLEEP: 0x06,
 
   SET_TIME: 0x20,
-  SET_WEEK_START: 0x21,
-  SET_GUI: 0x22, // display language + lunar calendar on/off
 
   WRITE_IMG: 0x30, // v1.6
 
@@ -34,9 +29,9 @@ const canvasSizes = [
   { name: '1.54_200_200', width: 200, height: 200 },
   { name: '2.13_104_212', width: 104, height: 212 },
   { name: '2.13_122_250', width: 122, height: 250 },
-  { name: '2.13_128_250', width: 128, height: 250 },
   { name: '2.66_152_296', width: 152, height: 296 },
   { name: '2.66_184_360', width: 184, height: 360 },
+  { name: '2.9_128_296', width: 128, height: 296 },
   { name: '2.9_168_384', width: 168, height: 384 },
   { name: '3.5_184_384', width: 184, height: 384 },
   { name: '3.5_360_600', width: 360, height: 600 },
@@ -91,15 +86,12 @@ function resetVariables() {
   epdChar = null;
   msgIndex = 0;
   rleSupport = false;
-  partialRefresh = false;
-  guiOptionsSupport = false;
-  randomSupport = false;
   document.getElementById("log").value = '';
 }
 
 async function write(cmd, data, withResponse = true) {
   if (!epdChar) {
-    addLog(t('serviceUnavailable'));
+    addLog("服务不可用，请检查蓝牙连接");
     return false;
   }
   let payload = [cmd];
@@ -122,7 +114,7 @@ async function writeImage(data, step = 'bw') {
   const interleavedCount = document.getElementById('interleavedcount').value;
   let noReplyCount = interleavedCount;
   let totalRleLength = 0;
-  const stepText = t(step === 'bw' ? 'chunkBW' : 'chunkRed');
+  const stepText = step === 'bw' ? '数据块' : '红色块';
 
   // Use RLE only when its complete encoded stream is smaller than the
   // original data. Each RLE chunk contains complete codes.
@@ -142,7 +134,7 @@ async function writeImage(data, step = 'bw') {
     }
 
     const currentTime = (new Date().getTime() - startTime) / 1000.0;
-    setStatus(t('chunkProgress', { step: stepText, i: i + 1, total: totalChunks, time: currentTime }));
+    setStatus(`${stepText}: ${i + 1}/${totalChunks}, 总用时: ${currentTime}s`);
 
     const payload = [
       rleSupport
@@ -169,8 +161,8 @@ async function setDriver() {
 }
 
 async function syncTime(mode) {
-  if (mode === 2 && !partialRefresh) {
-    if (!confirm(t('clockWarning'))) return;
+  if (mode === 2) {
+    if (!confirm('提醒：时钟模式目前使用全刷实现，此功能目前多用于修复老化屏残影问题，不建议长期开启，是否继续？')) return;
   }
   const timestamp = new Date().getTime() / 1000;
   const data = new Uint8Array([
@@ -182,28 +174,15 @@ async function syncTime(mode) {
     mode
   ]);
   await write(EpdCmd.SET_TIME, data);
-  addLog(t('timeSynced'));
-  addLog(t('waitRefresh'));
-}
-
-async function setGuiOptions() {
-  const lang = parseInt(document.getElementById('guiLang').value);
-  const lunar = document.getElementById('guiLunar').checked ? 1 : 0;
-  const flip = document.getElementById('guiFlip').checked ? 1 : 0;
-  await write(EpdCmd.SET_GUI, [lang, lunar, flip]);
-  addLog(t('waitRefresh'));
-}
-
-async function setWeekStart() {
-  await write(EpdCmd.SET_WEEK_START, [parseInt(document.getElementById('weekStart').value)]);
-  addLog(t('waitRefresh'));
+  addLog("时间已同步！");
+  addLog("屏幕刷新完成前请不要操作。");
 }
 
 async function clearScreen() {
-  if (confirm(t('confirmClearScreen'))) {
+  if (confirm('确认清除屏幕内容?')) {
     await write(EpdCmd.CLEAR);
-    addLog(t('clearSent'));
-    addLog(t('waitRefresh'));
+    addLog("清屏指令已发送！");
+    addLog("屏幕刷新完成前请不要操作。");
   }
 }
 
@@ -243,7 +222,7 @@ function convertUC8159(blackWhiteData, redWhiteData) {
 
 async function sendimg() {
   if (cropManager.isCropMode()) {
-    alert(t('finishCropSend'));
+    alert("请先完成图片裁剪！发送已取消。");
     return;
   }
 
@@ -253,10 +232,10 @@ async function sendimg() {
   const selectedOption = epdDriverSelect.options[epdDriverSelect.selectedIndex];
 
   if (selectedOption.getAttribute('data-size') !== canvasSize) {
-    if (!confirm(t('sizeMismatch'))) return;
+    if (!confirm("警告：画布尺寸和驱动不匹配，是否继续？")) return;
   }
   if (selectedOption.getAttribute('data-color') !== ditherMode) {
-    if (!confirm(t('colorMismatch'))) return;
+    if (!confirm("警告：颜色模式和驱动不匹配，是否继续？")) return;
   }
 
   startTime = new Date().getTime();
@@ -290,7 +269,7 @@ async function sendimg() {
   } else if (ditherMode === 'fourColor' || ditherMode === 'sixColor') {
     await writeImage(processedData, 'bw');
   } else {
-    addLog(t('colorUnsupported'));
+    addLog("当前固件不支持此颜色模式。");
     updateButtonStatus();
     return;
   }
@@ -299,9 +278,9 @@ async function sendimg() {
   updateButtonStatus();
 
   const sendTime = (new Date().getTime() - startTime) / 1000.0;
-  addLog(t('sendDone', { time: sendTime }));
-  setStatus(t('sendDone', { time: sendTime }));
-  addLog(t('waitRefresh'));
+  addLog(`发送完成！耗时: ${sendTime}s`);
+  setStatus(`发送完成！耗时: ${sendTime}s`);
+  addLog("屏幕刷新完成前请不要操作。");
   setTimeout(() => {
     status.parentElement.style.display = "none";
   }, 5000);
@@ -309,7 +288,7 @@ async function sendimg() {
 
 function downloadDataArray() {
   if (cropManager.isCropMode()) {
-    alert(t('finishCropDownload'));
+    alert("请先完成图片裁剪！下载已取消。");
     return;
   }
 
@@ -318,8 +297,8 @@ function downloadDataArray() {
   const processedData = processImageData(imageData, mode);
 
   if (mode === 'sixColor' && processedData.length !== canvas.width * canvas.height) {
-    console.log(`expected ${canvas.width * canvas.height} bytes, got ${processedData.length}`);
-    addLog(t('arrayMismatch'));
+    console.log(`错误：预期${canvas.width * canvas.height}字节，但得到${processedData.length}字节`);
+    addLog('数组大小不匹配。请检查图像尺寸和模式。');
     return;
   }
 
@@ -359,22 +338,16 @@ function updateButtonStatus(forceDisabled = false) {
   document.getElementById("sendcmdbutton").disabled = status;
   document.getElementById("calendarmodebutton").disabled = status;
   document.getElementById("clockmodebutton").disabled = status;
-  document.getElementById("randommodebutton").disabled = randomSupport ? status : 'disabled';
   document.getElementById("clearscreenbutton").disabled = status;
   document.getElementById("sendimgbutton").disabled = status;
   document.getElementById("setDriverbutton").disabled = status;
-  const guiStatus = guiOptionsSupport ? status : 'disabled';
-  document.getElementById("weekStart").disabled = status;
-  document.getElementById("guiLang").disabled = guiStatus;
-  document.getElementById("guiLunar").disabled = guiStatus;
-  document.getElementById("guiFlip").disabled = guiStatus;
 }
 
 function disconnect() {
   updateButtonStatus();
   resetVariables();
-  addLog(t('disconnected'));
-  setConnectLabel(false);
+  addLog('已断开连接.');
+  document.getElementById("connectbutton").innerHTML = '连接';
 }
 
 async function preConnect() {
@@ -394,10 +367,10 @@ async function preConnect() {
     } catch (e) {
       console.error(e);
       if (e.message) addLog("requestDevice: " + e.message);
-      addLog(t('checkBluetooth'));
-      addLog(t('browserDesktop'));
-      addLog(t('browserAndroid'));
-      addLog(t('browserIOS'));
+      addLog("请检查蓝牙是否已开启，且使用的浏览器支持蓝牙！建议使用以下浏览器：");
+      addLog("• 电脑: Chrome/Edge");
+      addLog("• Android: Chrome/Edge");
+      addLog("• iOS: Bluefy 浏览器");
       return;
     }
 
@@ -410,26 +383,19 @@ async function reConnect() {
   if (bleDevice != null && bleDevice.gatt.connected)
     bleDevice.gatt.disconnect();
   resetVariables();
-  addLog(t('reconnecting'));
+  addLog("正在重连");
   setTimeout(async function () { await connect(); }, 300);
 }
 
 function handleNotify(value, idx) {
   const data = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
   if (idx == 0) {
-    if (debugMode) addLog(t('configReceived', { hex: bytes2hex(data) }));
+    if (debugMode) addLog(`收到配置：${bytes2hex(data)}`);
     const epdpins = document.getElementById("epdpins");
     const epddriver = document.getElementById("epddriver");
     epdpins.value = bytes2hex(data.slice(0, 7));
     if (data.length > 10) epdpins.value += bytes2hex(data.slice(10, 11));
     epddriver.value = bytes2hex(data.slice(7, 8));
-    if (data.length > 12) document.getElementById('weekStart').value = data[12] === 1 ? '1' : '0';
-    if (data.length > 14) {
-      // Unset bytes read as 0xFF: Vietnamese with the lunar calendar shown.
-      document.getElementById('guiLang').value = data[13] <= 2 ? String(data[13]) : '0';
-      document.getElementById('guiLunar').checked = data[14] !== 0;
-      document.getElementById('guiFlip').checked = data.length > 15 && data[15] === 1;
-    }
     updateDitcherOptions();
   } else {
     const msg = textDecoder.decode(data);
@@ -437,25 +403,15 @@ function handleNotify(value, idx) {
     if (msg.startsWith('mtu=') && msg.length > 4) {
       const mtuSize = parseInt(msg.substring(4));
       document.getElementById('mtusize').value = mtuSize;
-      if (debugMode) addLog(t('mtuUpdated', { mtu: mtuSize }));
+      if (debugMode) addLog(`MTU 已更新为: ${mtuSize}`);
       if (msg.includes('rle=1')) {
         rleSupport = true;
-        if (debugMode) addLog(t('rleEnabled'));
+        if (debugMode) addLog('已开启 RLE 压缩传输支持');
       }
-    } else if (msg.startsWith('gui=')) {
-      guiOptionsSupport = msg.includes('gui=1');
-      randomSupport = msg.includes('r=1');
-      partialRefresh = msg.includes('pr=1');
-      // languages of this firmware build, bit 0 Vietnamese, 1 English, 2 Chinese
-      const l = msg.match(/ l=(\d+)/);
-      const langs = l ? parseInt(l[1]) : 7;
-      for (const opt of document.querySelectorAll('#guiLang option'))
-        opt.disabled = !(langs & (1 << parseInt(opt.value)));
-      updateButtonStatus();
     } else if (debugMode && msg.startsWith('t=') && msg.length > 2) {
-      const ts = parseInt(msg.substring(2)) + new Date().getTimezoneOffset() * 60;
-      addLog(t('remoteTime', { time: new Date(ts * 1000).toLocaleString() }));
-      addLog(t('localTime', { time: new Date().toLocaleString() }));
+      const t = parseInt(msg.substring(2)) + new Date().getTimezoneOffset() * 60;
+      addLog(`远端时间: ${new Date(t * 1000).toLocaleString()}`);
+      addLog(`本地时间: ${new Date().toLocaleString()}`);
     }
   }
 }
@@ -464,7 +420,7 @@ async function connect() {
   if (bleDevice == null || epdChar != null) return;
 
   try {
-    addLog(t('connecting', { name: bleDevice.name }));
+    addLog("正在连接: " + bleDevice.name);
     gattServer = await bleDevice.gatt.connect();
     epdService = await gattServer.getPrimaryService('62750001-d828-918d-fb46-b6c11c675aec');
     epdChar = await epdService.getCharacteristic('62750002-d828-918d-fb46-b6c11c675aec');
@@ -480,18 +436,18 @@ async function connect() {
     const versionData = await versionChar.readValue();
     const data = new Uint8Array(versionData.buffer, versionData.byteOffset, versionData.byteLength);
     if (data.length > 1)
-      addLog(t('fwVersion', { ver: textDecoder.decode(data) }));
+      addLog(`固件版本: ${textDecoder.decode(data)}`);
     else if (data.length === 1)
-      addLog(t('fwVersion', { ver: `${data[0] >> 4}.${data[0] & 0x0f}` }));
+      addLog(`固件版本: ${data[0] >> 4}.${data[0] & 0x0f}`);
     else
-      addLog(t('fwVersionUnknown'));
+      addLog('无法获取固件版本');
   } catch (e) {
     console.error(e);
     const oldURL = "https://tsl0922.github.io/EPD-nRF5/v1.5";
-    alert(t('fwTooOld'));
-    if (confirm(t('openOldTool'))) location.href = oldURL;
+    alert("!!!注意!!!\n当前固件版本过低，可能无法正常使用部分功能，建议升级到最新版本。");
+    if (confirm('是否访问旧版本上位机？')) location.href = oldURL;
     setTimeout(() => {
-      addLog(t('oldToolHint', { url: oldURL }));
+      addLog(`如遇到问题，可访问旧版本上位机: ${oldURL}`);
     }, 500);
   }
 
@@ -507,43 +463,8 @@ async function connect() {
 
   await write(EpdCmd.INIT);
 
-  setConnectLabel(true);
+  document.getElementById("connectbutton").innerHTML = '断开';
   updateButtonStatus();
-}
-
-// Point the firmware links at the files of the newest release (pre-releases included, so the
-// GitHub "latest" shortcut cannot be used). Without network the links lead to the releases page.
-async function loadFirmwareLinks() {
-  try {
-    const res = await fetch('https://api.github.com/repos/ptrinh/nRF5-ePaper/releases?per_page=5');
-    if (!res.ok) return;
-    const release = (await res.json()).find((r) => !r.draft && r.assets.some((a) => a.name.startsWith('epd-2.13-')));
-    if (!release) return;
-    for (const link of document.querySelectorAll('[data-fw]')) {
-      const asset = release.assets.find((a) => a.name === link.dataset.fw);
-      if (asset) {
-        link.href = asset.browser_download_url;
-        link.setAttribute('download', '');
-      }
-    }
-    const el = document.getElementById('fw-version');
-    el.dataset.tag = release.tag_name;
-    el.dataset.date = release.published_at.slice(0, 10);
-    showFirmwareVersion();
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-function showFirmwareVersion() {
-  const el = document.getElementById('fw-version');
-  if (el.dataset.tag) el.textContent = t('fwLatest', { tag: el.dataset.tag, date: el.dataset.date });
-}
-
-function setConnectLabel(connected) {
-  const button = document.getElementById("connectbutton");
-  button.dataset.i18n = connected ? 'disconnect' : 'connect';
-  button.textContent = t(button.dataset.i18n);
 }
 
 function setStatus(statusText) {
@@ -612,7 +533,7 @@ function updateImage() {
       ctx.drawImage(image, 0, 0, image.width, image.height, 0, 0, canvas.width, canvas.height);
       convertDithering();
     } else {
-      alert(t('cropPrompt'));
+      alert(`图片宽高比例与画布不匹配，将进入裁剪模式。\n请放大图片后移动图片使其充满画布, 再点击"完成"按钮。`);
       paintManager.setActiveTool(null, '');
       cropManager.initializeCrop();
     }
@@ -672,7 +593,7 @@ function rotateCanvas() {
 }
 
 function clearCanvas() {
-  if (confirm(t('confirmClearCanvas'))) {
+  if (confirm('清除画布内容?')) {
     fillCanvas('white');
     paintManager.clearElements(); // Clear stored text positions and line segments
     if (cropManager.isCropMode()) cropManager.exitCropMode();
@@ -728,21 +649,17 @@ function checkDebugMode() {
 
   if (debugMode) {
     document.body.classList.add('dark-mode');
-    link.dataset.i18n = 'normalMode';
-    link.textContent = t('normalMode');
+    link.innerHTML = '正常模式';
     link.setAttribute('href', window.location.pathname);
-    addLog(t('devModeWarning'));
+    addLog("注意：开发模式功能已开启！不懂请不要随意修改，否则后果自负！");
   } else {
     document.body.classList.remove('dark-mode');
-    link.dataset.i18n = 'devMode';
-    link.textContent = t('devMode');
+    link.innerHTML = '开发模式';
     link.setAttribute('href', window.location.pathname + '?debug=true');
   }
 }
 
 document.body.onload = () => {
-  initI18n();
-  loadFirmwareLinks();
   textDecoder = new TextDecoder();
   canvas = document.getElementById('canvas');
   ctx = canvas.getContext("2d");

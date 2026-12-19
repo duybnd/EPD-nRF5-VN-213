@@ -5,8 +5,8 @@
 
 #define YEAR0 (1900)        /* The first year */
 #define EPOCH_YR (1970)     /* EPOCH = Jan 1 1970 00:00:00 */
-#define SEC_PER_DY (86400)  // 一天的秒数
-#define SEC_PER_HR (3600)   // 一小时的秒数
+#define SEC_PER_DY (86400)  // Số giây trong một ngày
+#define SEC_PER_HR (3600)   // Số giây trong một giờ
 
 typedef struct devtm {
     uint16_t tm_year;
@@ -25,17 +25,15 @@ struct Lunar_Date {
     uint16_t Year;
 };
 
-extern const char Lunar_MonthString[13][7];
-extern const char Lunar_MonthLeapString[2][4];
-extern const char Lunar_DateString[31][7];
-extern const char Lunar_DayString[7][4];
-extern const char Lunar_ZodiacString[12][4];
-extern const char Lunar_StemStrig[10][4];
-extern const char Lunar_BranchStrig[12][4];
-extern const char JieQiStr[24][7];
+extern const char Lunar_MonthString[13][32];
+extern const char Lunar_MonthLeapString[2][16];
+extern const char Lunar_DateString[31][32];
+extern const char Lunar_DayString[7][16];
+extern const char Lunar_ZodiacString[12][16];
+extern const char Lunar_StemStrig[10][16];
+extern const char Lunar_BranchStrig[12][16];
+extern const char JieQiStr[24][32];
 
-// Select the calendar used by LUNAR_SolarToLunar: 0 Chinese (UTC+8), 1 Vietnamese (UTC+7)
-void LUNAR_SetCalendar(uint8_t vietnamese);
 void LUNAR_SolarToLunar(struct Lunar_Date* lunar, uint16_t solar_year, uint8_t solar_month, uint8_t solar_date);
 uint8_t LUNAR_GetZodiac(const struct Lunar_Date* lunar);
 uint8_t LUNAR_GetStem(const struct Lunar_Date* lunar);

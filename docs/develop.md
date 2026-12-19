@@ -68,26 +68,3 @@ Then `cd` to the project directory and execute `make` to compile the emulator ex
 After modifying the code in the GUI directory, simply re-execute the make command above to compile.
 
 > **Note:** Code in the GUI directory must not depend on platform-specific things, such as microcontroller-specific API interfaces, otherwise compilation on Windows will fail. The correct approach is: calculate the data and put it in `gui_data_t` before calling the `DrawGUI` function, then pass it in through the `data` parameter.
-
-### Building with GCC
-
-The nRF52 firmware can also be built without Keil, using `arm-none-eabi-gcc` (9-2020-q2):
-
-```bash
-make -f Makefile.nRF52 GNU_INSTALL_ROOT=/path/to/gcc-arm-none-eabi/bin/
-```
-
-The `Firmware` GitHub Actions workflow runs this build and also packages `nrf52811_xxaa-ota.zip` for a Bluetooth OTA update (nRF Connect / nRF DFU app).
-
-### Small panels (2.13", 128x250)
-
-The `SSD1680` 2.13" models have their own calendar and clock layouts in Vietnamese, English or Chinese (`S_DrawCalendar` / `S_DrawClock` in `GUI/GUI.c`). The clock is refreshed without flashing: only the pixels that changed since the previous minute are driven, with a full refresh every hour.
-
-To preview a layout on any OS, without a device:
-
-```bash
-cc -IGUI -D__HEAP_SIZE=8192 -o render_gui tools/render_gui.c GUI/*.c
-./render_gui clock.bmp --mode clock --lang vi --time "2026-12-12 10:53"
-```
-
-Their fonts are generated from TrueType fonts by `tools/build_ui_fonts.py`.

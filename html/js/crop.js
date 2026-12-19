@@ -30,11 +30,11 @@ class CropManager {
   }
 
   isCropMode() {
-    return this.canvas.closest('.canvas-container').classList.contains('crop-mode');
+    return this.canvas.parentNode.classList.contains('crop-mode');
   }
 
   exitCropMode() {
-    this.canvas.closest('.canvas-container').classList.remove('crop-mode');
+    this.canvas.parentNode.classList.remove('crop-mode');
     setCanvasTitle("");
 
     this.canvas.removeEventListener('wheel', this.handleBackgroundZoom);
@@ -79,8 +79,8 @@ class CropManager {
     // Make the canvas transparent
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-    setCanvasTitle(t('cropTitle'));
-    this.canvas.closest('.canvas-container').classList.add('crop-mode');
+    setCanvasTitle("裁剪模式: 可用鼠标滚轮或双指触摸缩放图片");
+    this.canvas.parentNode.classList.add('crop-mode');
   }
 
   finishCrop(callback) {

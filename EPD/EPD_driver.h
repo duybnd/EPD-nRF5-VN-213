@@ -125,7 +125,6 @@ typedef enum {
     DRV_IC_UC8179 = 0x12,
     DRV_IC_SSD1619 = 0x20,
     DRV_IC_SSD1677 = 0x21,
-    DRV_IC_SSD1680 = 0x22,
     DRV_IC_JD79668 = 0x30,
     DRV_IC_JD79665 = 0x31,
 } epd_drv_ic_t;
@@ -149,8 +148,6 @@ typedef enum {
     UC8159_583_LOW_BW = 0x0f,
     UC8179_583_BWR = 0x10,
     UC8179_583_BW = 0x11,
-    SSD1680_213_BW = 0x40,
-    SSD1680_213_BWR = 0x41,
 } epd_model_id_t;
 
 struct epd_driver;
@@ -175,13 +172,6 @@ typedef struct epd_driver {
                         uint16_t h);                                              /**< write image */
     void (*write_ram)(epd_model_t* epd, bool begin, bool black, uint8_t* data, uint8_t len); /* write data to epd ram */
     void (*refresh)(epd_model_t* epd);     /**< Sends the image buffer in RAM to e-Paper and displays */
-    /* Optional (NULL when unsupported): flicker-free update of the black/white pixels that differ
-       between the previous frame (write_prev) and the new frame (write_next). */
-    void (*write_prev)(epd_model_t* epd, uint8_t* black, uint8_t* color, uint16_t x, uint16_t y, uint16_t w,
-                       uint16_t h);
-    void (*write_next)(epd_model_t* epd, uint8_t* black, uint8_t* color, uint16_t x, uint16_t y, uint16_t w,
-                       uint16_t h);
-    void (*refresh_partial)(epd_model_t* epd);
     void (*sleep)(epd_model_t* epd);       /**< Enter sleep mode */
     int8_t (*read_temp)(epd_model_t* epd); /**< Read temperature from driver chip */
     bool (*read_busy)(epd_model_t* epd);   /**< Read busy pin level */
